@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jobs Management - RecruitX Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+            transform: translateX(5px);
+        }
+        .table-row-hover:hover {
+            background-color: #f9fafb;
+            transition: background-color 0.2s ease;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .skill-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            margin: 2px;
+            border-radius: 12px;
+            font-size: 12px;
+            background-color: #e0e7ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+        }
+        .expired-warning {
+            background-color: #fef2f2;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app">
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-50">
+            <div class="p-6">
+                <div class="flex items-center space-x-3 mb-8">
+                    <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                        <i class="fas fa-briefcase text-indigo-600"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">RecruitX</h1>
+                        <p class="text-xs text-indigo-200">Admin Panel</p>
+                    </div>
+                </div>
+                
+                <!-- Navigation -->
+                <nav class="mt-8">
+                    <div class="px-4">
+                        <button onclick="window.location.href='/admin'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard Overview</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/jobs'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 bg-white/20">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/students'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/companies'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/applications'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/analytics'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-chart-line w-5"></i>
+                        <span>Analytics & Reports</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/notifications'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/settings'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                </nav>
+            </div>
+            
+            <!-- User Profile -->
+            <div class="absolute bottom-0 w-full p-6 border-t border-white/20">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold">Admin User</p>
+                        <p class="text-xs text-indigo-200">Super Admin</p>
+                    </div>
+                    <button onclick="localStorage.removeItem('accessToken'); window.location.href='/admin/login'" class="text-white/70 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <div class="flex-1 ml-64">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200">
+                <div class="px-8 py-4 flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button class="text-gray-500 hover:text-gray-700 focus:outline-none">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Jobs Management</h2>
+                            <p class="text-sm text-gray-500">Manage job postings and recruitment drives</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button @click="openAddJobModal" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center space-x-2">
+                            <i class="fas fa-plus"></i>
+                            <span>Add Job</span>
+                        </button>
+                        <button @click="autoExpireJobs" class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 flex items-center space-x-2">
+                            <i class="fas fa-clock"></i>
+                            <span>Auto Expire</span>
+                        </button>
+                        <button @click="exportJobs" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 flex items-center space-x-2">
+                            <i class="fas fa-download"></i>
+                            <span>Export</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Main Content Area -->
+            <main class="p-6">
+                <!-- Statistics Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-blue-100 rounded-lg">
+                                <i class="fas fa-briefcase text-blue-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Total Jobs</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.total_jobs ]]</p>
+                                <p class="text-xs text-green-600">+12% this month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-green-100 rounded-lg">
+                                <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Active Jobs</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.active_jobs ]]</p>
+                                <p class="text-xs text-green-600">+8% this month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-yellow-100 rounded-lg">
+                                <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Expiring Soon</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.expiring_soon ]]</p>
+                                <p class="text-xs text-yellow-600">Next 7 days</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-red-100 rounded-lg">
+                                <i class="fas fa-times-circle text-red-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Expired Jobs</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.expired_jobs ]]</p>
+                                <p class="text-xs text-red-600">Need attention</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters Section -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Filters</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                            <input type="text" v-model="filters.search" placeholder="Search by title, company..." 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Company</label>
+                            <select v-model="filters.company" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Companies</option>
+                                <option v-for="company in companies" :key="company.id" :value="company.name">
+                                    [[ company.name ]]
+                                </option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
+                            <select v-model="filters.date_range" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="7days">Last 7 Days</option>
+                                <option value="30days">Last 30 Days</option>
+                                <option value="90days">Last 90 Days</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Package Range</label>
+                            <div class="flex space-x-2">
+                                <input type="number" v-model="filters.min_package" placeholder="Min LPA" step="0.5"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <input type="number" v-model="filters.max_package" placeholder="Max LPA" step="0.5"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select v-model="filters.status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Status</option>
+                                <option value="Open">Open</option>
+                                <option value="Closed">Closed</option>
+                                <option value="Expired">Expired</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 flex items-center space-x-3">
+                        <button @click="applyFilters" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                            <i class="fas fa-filter mr-2"></i>Apply Filters
+                        </button>
+                        <button @click="resetFilters" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                            <i class="fas fa-redo mr-2"></i>Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Jobs Table -->
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-gray-900">Jobs List</h3>
+                            <div class="text-sm text-gray-600">
+                                Showing [[ filteredJobs.length ]] of [[ jobs.length ]] jobs
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job Title</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Package</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deadline</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Applications</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr v-for="job in paginatedJobs" :key="job.id" 
+                                    class="table-row-hover"
+                                    :class="{'expired-warning': job.isExpired}">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-900">[[ job.title ]]</div>
+                                            <div class="text-sm text-gray-500">[[ job.type ]]</div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-8 w-8">
+                                                <div class="h-8 w-8 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                    <span class="text-xs font-medium text-indigo-600">
+                                                        [[ job.company.charAt(0) ]]
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900">[[ job.company ]]</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ job.location ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <span class="text-green-600 font-medium">
+                                            [[ job.minSalary ]]L - [[ job.maxSalary ]]L
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <span :class="getDeadlineClass(job.applicationDeadline)">
+                                            [[ formatDate(job.applicationDeadline) ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full" 
+                                              :class="getStatusClass(job.status)">
+                                            [[ job.status ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ job.applicationCount || 0 ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <div class="flex items-center space-x-2">
+                                            <button @click="viewJob(job)" 
+                                                    class="text-indigo-600 hover:text-indigo-900">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button @click="editJob(job)" 
+                                                    class="text-green-600 hover:text-green-900">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button @click="deleteJob(job)" 
+                                                    class="text-red-600 hover:text-red-900">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="px-6 py-4 border-t border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm text-gray-700">
+                                Showing page [[ currentPage ]] of [[ totalPages ]]
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button @click="previousPage" :disabled="currentPage === 1" 
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Previous
+                                </button>
+                                <button v-for="page in visiblePages" :key="page" @click="goToPage(page)"
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50"
+                                        :class="{'bg-indigo-600 text-white': page === currentPage}">
+                                    [[ page ]]
+                                </button>
+                                <button @click="nextPage" :disabled="currentPage === totalPages" 
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Add/Edit Job Modal -->
+        <div id="jobModal" class="modal">
+            <div class="bg-white rounded-lg p-6 w-full max-w-3xl max-h-screen overflow-y-auto">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">
+                        <span v-if="editingJob">Edit Job</span>
+                        <span v-else>Add New Job</span>
+                    </h3>
+                    <button @click="closeJobModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form @submit.prevent="saveJob">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Job Title *</label>
+                            <input type="text" v-model="jobForm.title" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Company *</label>
+                            <select v-model="jobForm.company_id" required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Select Company</option>
+                                <option v-for="company in companies" :key="company.id" :value="company.id">
+                                    [[ company.name ]]
+                                </option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Location *</label>
+                            <input type="text" v-model="jobForm.location" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Job Type *</label>
+                            <select v-model="jobForm.type" required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Select Type</option>
+                                <option value="Full-time">Full-time</option>
+                                <option value="Part-time">Part-time</option>
+                                <option value="Internship">Internship</option>
+                                <option value="Contract">Contract</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Experience Level *</label>
+                            <select v-model="jobForm.experience_level" required
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Select Level</option>
+                                <option value="Entry Level">Entry Level</option>
+                                <option value="Mid Level">Mid Level</option>
+                                <option value="Senior Level">Senior Level</option>
+                                <option value="Lead/Manager">Lead/Manager</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Min Salary (LPA)</label>
+                            <input type="number" v-model="jobForm.minSalary" step="0.5"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Max Salary (LPA)</label>
+                            <input type="number" v-model="jobForm.maxSalary" step="0.5"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Application Deadline *</label>
+                            <input type="datetime-local" v-model="jobForm.applicationDeadline" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select v-model="jobForm.status" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="Open">Open</option>
+                                <option value="Closed">Closed</option>
+                                <option value="Expired">Expired</option>
+                            </select>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Job Description *</label>
+                            <textarea v-model="jobForm.description" rows="4" required
+                                      class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Required Skills (comma separated)</label>
+                            <input type="text" v-model="jobForm.skills_text" placeholder="Python, Java, SQL, etc."
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Benefits (comma separated)</label>
+                            <input type="text" v-model="jobForm.benefits_text" placeholder="Health Insurance, Paid Leave, etc."
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="flex items-center">
+                                <input type="checkbox" v-model="jobForm.isRemote" class="mr-2">
+                                <span class="text-sm font-medium text-gray-700">Remote Work Available</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 flex justify-end space-x-3">
+                        <button type="button" @click="closeJobModal" 
+                            class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                        Cancel
+                    </button>
+                        <button type="submit" 
+                                class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                            [[ editingJob ? 'Update' : 'Save' ]] Job
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- View Job Modal -->
+        <div id="viewJobModal" class="modal">
+            <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-screen overflow-y-auto" v-if="viewingJob">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">[[ viewingJob.title ]]</h3>
+                    <button @click="closeViewModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Company</p>
+                            <p class="font-medium">[[ viewingJob.company ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Location</p>
+                            <p class="font-medium">[[ viewingJob.location ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Job Type</p>
+                            <p class="font-medium">[[ viewingJob.type ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Experience Level</p>
+                            <p class="font-medium">[[ viewingJob.experienceLevel ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Package</p>
+                            <p class="font-medium text-green-600">[[ viewingJob.minSalary ]]L - [[ viewingJob.maxSalary ]]L</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Deadline</p>
+                            <p class="font-medium">[[ formatDate(viewingJob.applicationDeadline) ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Status</p>
+                            <span class="px-2 py-1 text-xs rounded-full" :class="getStatusClass(viewingJob.status)">
+                                [[ viewingJob.status ]]
+                            </span>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Applications</p>
+                            <p class="font-medium">[[ viewingJob.applicationCount || 0 ]]</p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Description</p>
+                        <p class="text-gray-700">[[ viewingJob.description ]]</p>
+                    </div>
+                    
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Required Skills</p>
+                        <div class="flex flex-wrap gap-2">
+                            <span v-for="skill in viewingJob.requiredSkills" :key="skill" class="skill-tag">
+                                [[ skill ]]
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Benefits</p>
+                        <div class="flex flex-wrap gap-2">
+                            <span v-for="benefit in viewingJob.benefits" :key="benefit" class="skill-tag">
+                                [[ benefit ]]
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div v-if="viewingJob.isRemote" class="flex items-center text-indigo-600">
+                        <i class="fas fa-check-circle mr-2"></i>
+                        <span>Remote Work Available</span>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end">
+                    <button @click="closeViewModal" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <script>
+            new Vue({
+                el: '#app',
+                delimiters: ['[[', ']]'],
+                data: {
+                    // Statistics
+                    stats: {
+                        total_jobs: 45,
+                        active_jobs: 32,
+                        expiring_soon: 8,
+                        expired_jobs: 5
+                    },
+                    
+                    // Filters
+                    filters: {
+                        search: '',
+                        company: '',
+                        date_range: '',
+                        min_package: '',
+                        max_package: '',
+                        status: ''
+                    },
+                    
+                    // Companies Data
+                    companies: [
+                        { id: 1, name: 'Google' },
+                        { id: 2, name: 'Microsoft' },
+                        { id: 3, name: 'Amazon' },
+                        { id: 4, name: 'Apple' },
+                        { id: 5, name: 'Meta' }
+                    ],
+                    
+                    // Jobs Data
+                    jobs: [
+                        {
+                            id: 1,
+                            title: 'Software Engineer',
+                            company: 'Google',
+                            location: 'Bangalore',
+                            type: 'Full-time',
+                            experienceLevel: 'Mid Level',
+                            minSalary: 12.0,
+                            maxSalary: 18.0,
+                            applicationDeadline: '2024-04-15T23:59',
+                            status: 'Open',
+                            description: 'We are looking for talented software engineers...',
+                            requiredSkills: ['Python', 'Java', 'SQL', 'React'],
+                            benefits: ['Health Insurance', 'Paid Leave', 'Stock Options'],
+                            isRemote: true,
+                            applicationCount: 45,
+                            isExpired: false
+                        },
+                        {
+                            id: 2,
+                            title: 'Data Scientist',
+                            company: 'Microsoft',
+                            location: 'Hyderabad',
+                            type: 'Full-time',
+                            experienceLevel: 'Senior Level',
+                            minSalary: 15.0,
+                            maxSalary: 22.0,
+                            applicationDeadline: '2024-03-30T23:59',
+                            status: 'Open',
+                            description: 'Join our data science team...',
+                            requiredSkills: ['Python', 'Machine Learning', 'Statistics', 'TensorFlow'],
+                            benefits: ['Health Insurance', 'Gym Membership', 'Flexible Hours'],
+                            isRemote: false,
+                            applicationCount: 32,
+                            isExpired: false
+                        },
+                        {
+                            id: 3,
+                            title: 'Frontend Developer',
+                            company: 'Amazon',
+                            location: 'Pune',
+                            type: 'Full-time',
+                            experienceLevel: 'Entry Level',
+                            minSalary: 8.0,
+                            maxSalary: 12.0,
+                            applicationDeadline: '2024-03-25T23:59',
+                            status: 'Expired',
+                            description: 'Looking for frontend developers...',
+                            requiredSkills: ['JavaScript', 'React', 'CSS', 'HTML'],
+                            benefits: ['Health Insurance', 'Performance Bonus'],
+                            isRemote: true,
+                            applicationCount: 28,
+                            isExpired: true
+                        }
+                    ],
+                    
+                    // Pagination
+                    currentPage: 1,
+                    itemsPerPage: 10,
+                    
+                    // Form
+                    jobForm: {
+                        title: '',
+                        company_id: '',
+                        location: '',
+                        type: '',
+                        experience_level: '',
+                        minSalary: '',
+                        maxSalary: '',
+                        applicationDeadline: '',
+                        status: 'Open',
+                        description: '',
+                        skills_text: '',
+                        benefits_text: '',
+                        isRemote: false
+                    },
+                    
+                    editingJob: null,
+                    viewingJob: null
+                },
+                
+                computed: {
+                    filteredJobs() {
+                        return this.jobs.filter(job => {
+                            // Search filter
+                            if (this.filters.search) {
+                                const search = this.filters.search.toLowerCase();
+                                return job.title.toLowerCase().includes(search) ||
+                                       job.company.toLowerCase().includes(search) ||
+                                       job.location.toLowerCase().includes(search);
+                            }
+                            
+                            // Company filter
+                            if (this.filters.company && job.company !== this.filters.company) {
+                                return false;
+                            }
+                            
+                            // Status filter
+                            if (this.filters.status && job.status !== this.filters.status) {
+                                return false;
+                            }
+                            
+                            // Package filter
+                            if (this.filters.min_package && job.minSalary < parseFloat(this.filters.min_package)) {
+                                return false;
+                            }
+                            if (this.filters.max_package && job.maxSalary > parseFloat(this.filters.max_package)) {
+                                return false;
+                            }
+                            
+                            return true;
+                        });
+                    },
+                    
+                    paginatedJobs() {
+                        const start = (this.currentPage - 1) * this.itemsPerPage;
+                        const end = start + this.itemsPerPage;
+                        return this.filteredJobs.slice(start, end);
+                    },
+                    
+                    totalPages() {
+                        return Math.ceil(this.filteredJobs.length / this.itemsPerPage);
+                    },
+                    
+                    visiblePages() {
+                        const pages = [];
+                        const maxVisible = 5;
+                        let start = Math.max(1, this.currentPage - Math.floor(maxVisible / 2));
+                        let end = Math.min(this.totalPages, start + maxVisible - 1);
+                        
+                        if (end - start < maxVisible - 1) {
+                            start = Math.max(1, end - maxVisible + 1);
+                        }
+                        
+                        for (let i = start; i <= end; i++) {
+                            pages.push(i);
+                        }
+                        
+                        return pages;
+                    }
+                },
+                
+                methods: {
+                    // Filter Methods
+                    applyFilters() {
+                        this.currentPage = 1;
+                    },
+                    
+                    resetFilters() {
+                        this.filters = {
+                            search: '',
+                            company: '',
+                            date_range: '',
+                            min_package: '',
+                            max_package: '',
+                            status: ''
+                        };
+                        this.currentPage = 1;
+                    },
+                    
+                    // Pagination Methods
+                    goToPage(page) {
+                        this.currentPage = page;
+                    },
+                    
+                    previousPage() {
+                        if (this.currentPage > 1) {
+                            this.currentPage--;
+                        }
+                    },
+                    
+                    nextPage() {
+                        if (this.currentPage < this.totalPages) {
+                            this.currentPage++;
+                        }
+                    },
+                    
+                    // CRUD Methods
+                    viewJob(job) {
+                        this.viewingJob = job;
+                        document.getElementById('viewJobModal').classList.add('show');
+                    },
+                    
+                    closeViewModal() {
+                        document.getElementById('viewJobModal').classList.remove('show');
+                        this.viewingJob = null;
+                    },
+                    
+                    editJob(job) {
+                        this.editingJob = job;
+                        this.jobForm = {
+                            title: job.title,
+                            company_id: this.companies.find(c => c.name === job.company)?.id || '',
+                            location: job.location,
+                            type: job.type,
+                            experience_level: job.experienceLevel,
+                            minSalary: job.minSalary,
+                            maxSalary: job.maxSalary,
+                            applicationDeadline: job.applicationDeadline,
+                            status: job.status,
+                            description: job.description,
+                            skills_text: job.requiredSkills.join(', '),
+                            benefits_text: job.benefits.join(', '),
+                            isRemote: job.isRemote
+                        };
+                        document.getElementById('jobModal').classList.add('show');
+                    },
+                    
+                    deleteJob(job) {
+                        if (confirm(`Are you sure you want to delete ${job.title}?`)) {
+                            this.jobs = this.jobs.filter(j => j.id !== job.id);
+                            console.log('Job deleted:', job);
+                        }
+                    },
+                    
+                    saveJob() {
+                        if (this.editingJob) {
+                            // Update existing job
+                            const index = this.jobs.findIndex(j => j.id === this.editingJob.id);
+                            if (index !== -1) {
+                                const { experience_level, skills_text, benefits_text, company_id, ...jobData } = this.jobForm;
+                                const updatedJob = {
+                                    ...jobData,
+                                    id: this.editingJob.id,
+                                    company: this.companies.find(c => c.id === company_id)?.name || '',
+                                    experienceLevel: experience_level,
+                                    requiredSkills: skills_text.split(',').map(s => s.trim()),
+                                    benefits: benefits_text.split(',').map(s => s.trim()),
+                                    applicationCount: this.editingJob.applicationCount,
+                                    isExpired: jobData.status === 'Expired' || new Date(jobData.applicationDeadline) < new Date()
+                                };
+                                this.$set(this.jobs, index, updatedJob);
+                                console.log('Job updated:', updatedJob);
+                            }
+                        } else {
+                            // Add new job
+                            const { experience_level, skills_text, benefits_text, company_id, ...jobData } = this.jobForm;
+                            const newJob = {
+                                ...jobData,
+                                id: Math.max(...this.jobs.map(j => j.id)) + 1,
+                                company: this.companies.find(c => c.id === company_id)?.name || '',
+                                experienceLevel: experience_level,
+                                requiredSkills: skills_text.split(',').map(s => s.trim()),
+                                benefits: benefits_text.split(',').map(s => s.trim()),
+                                applicationCount: 0,
+                                isExpired: jobData.status === 'Expired' || new Date(jobData.applicationDeadline) < new Date()
+                            };
+                            this.jobs.push(newJob);
+                            console.log('Job added:', newJob);
+                        }
+                        
+                        this.closeJobModal();
+                        alert(this.editingJob ? 'Job updated successfully!' : 'Job added successfully!');
+                    },
+                    
+                    // Auto-expire Jobs
+                    autoExpireJobs() {
+                        const now = new Date();
+                        let expiredCount = 0;
+                        
+                        this.jobs.forEach(job => {
+                            if (job.status === 'Open' && new Date(job.applicationDeadline) < now) {
+                                job.status = 'Expired';
+                                job.isExpired = true;
+                                expiredCount++;
+                            }
+                        });
+                        
+                        alert(`${expiredCount} jobs have been automatically expired.`);
+                    },
+                    
+                    // Export Jobs to CSV
+                    exportJobs() {
+                        const csvContent = [
+                            ['Title', 'Company', 'Location', 'Type', 'Min Salary', 'Max Salary', 'Deadline', 'Status', 'Applications'].join(','),
+                            ...this.jobs.map(job => [
+                                job.title,
+                                job.company,
+                                job.location,
+                                job.type,
+                                job.minSalary,
+                                job.maxSalary,
+                                job.applicationDeadline,
+                                job.status,
+                                job.applicationCount
+                            ].join(','))
+                        ].join('\n');
+                        
+                        const blob = new Blob([csvContent], { type: 'text/csv' });
+                        const url = window.URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `jobs-export-${new Date().toISOString().split('T')[0]}.csv`;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+                        window.URL.revokeObjectURL(url);
+                        
+                        alert('Jobs exported successfully!');
+                    },
+                    
+                    // Open Add Job Modal
+                    openAddJobModal() {
+                        this.editingJob = null;
+                        this.jobForm = {
+                            title: '',
+                            company_id: '',
+                            location: '',
+                            type: '',
+                            experience_level: '',
+                            minSalary: '',
+                            maxSalary: '',
+                            applicationDeadline: '',
+                            status: 'Open',
+                            description: '',
+                            skills_text: '',
+                            benefits_text: '',
+                            isRemote: false
+                        };
+                        document.getElementById('jobModal').classList.add('show');
+                    },
+                    
+                    // Close Job Modal
+                    closeJobModal() {
+                        document.getElementById('jobModal').classList.remove('show');
+                        this.editingJob = null;
+                        this.jobForm = {
+                            title: '',
+                            company_id: '',
+                            location: '',
+                            type: '',
+                            experience_level: '',
+                            minSalary: '',
+                            maxSalary: '',
+                            applicationDeadline: '',
+                            status: 'Open',
+                            description: '',
+                            skills_text: '',
+                            benefits_text: '',
+                            isRemote: false
+                        };
+                    },
+                    
+                    // Utility Methods
+                    getDeadlineClass(deadline) {
+                        const deadlineDate = new Date(deadline);
+                        const now = new Date();
+                        const daysUntilExpiry = Math.ceil((deadlineDate - now) / (1000 * 60 * 60 * 24));
+                        
+                        if (daysUntilExpiry < 0) return 'text-red-600 font-medium';
+                        if (daysUntilExpiry <= 7) return 'text-yellow-600 font-medium';
+                        return 'text-gray-900';
+                    },
+                    
+                    getStatusClass(status) {
+                        const classes = {
+                            'Open': 'bg-green-100 text-green-800',
+                            'Closed': 'bg-gray-100 text-gray-800',
+                            'Expired': 'bg-red-100 text-red-800'
+                        };
+                        return classes[status] || 'bg-gray-100 text-gray-800';
+                    },
+                    
+                    formatDate(dateString) {
+                        const date = new Date(dateString);
+                        return date.toLocaleDateString('en-US', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric'
+                        });
+                    }
+                },
+                
+                mounted() {
+                    console.log('Jobs Management mounted');
+                    // Check for expired jobs on load
+                    this.autoExpireJobs();
+                },
+                
+                errorCaptured(err, vm, info) {
+                    console.error('Vue Error:', err);
+                    console.error('Component:', vm);
+                    console.error('Info:', info);
+                    return false;
+                }
+            });
+            
+            // Global error handler
+            window.onerror = function(msg, url, line, col, error) {
+                console.error('Global Error:', msg, 'at line', line, 'column', col);
+                return false;
+            };
+        </script>
+    </div>
+</body>
+</html>

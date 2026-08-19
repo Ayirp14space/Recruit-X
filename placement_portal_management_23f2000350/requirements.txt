@@ -1,0 +1,34 @@
+# Placement Portal Management System - Requirements
+# Python 3.8+ recommended
+
+# Core Flask Framework
+Flask==2.3.3
+
+# Flask Extensions
+Flask-SQLAlchemy==3.0.5          # Database ORM
+Flask-JWT-Extended==4.5.3        # JWT Authentication
+Flask-CORS==4.0.0                # Cross-Origin Resource Sharing
+Flask-Mail==0.9.1                # Email functionality
+Flask-Migrate==4.0.5             # Database migrations
+
+# Database
+SQLAlchemy==2.0.23               # SQL ORM
+
+# Security & Authentication
+Werkzeug==2.3.7                  # WSGI utilities & password hashing
+PyJWT==2.8.0                     # JSON Web Tokens
+bcrypt==4.1.2                    # Password hashing (used by Werkzeug)
+
+# Background Tasks (Celery)
+celery==5.3.4                    # Distributed task queue
+redis==5.0.1                     # Redis client (Celery broker/backend)
+flower==2.0.1                    # Celery monitoring tool
+
+# Environment & Configuration
+python-dotenv==1.0.0             # Load environment variables from .env file
+
+# Data Serialization (Optional - for API responses)
+marshmallow==3.20.1              # Object serialization/deserialization
+
+# Additional utilities (used in project)
+requests==2.31.0                 # HTTP library (for testing scripts)

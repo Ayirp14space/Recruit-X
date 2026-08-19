@@ -1,0 +1,2058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .sidebar-collapsed { width: 80px; }
+        .sidebar-expanded { width: 256px; }
+        .chart-container { position: relative; height: 300px; }
+        .notification-enter { animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="studentApp">
+        <!-- Top Navigation -->
+        <header class="bg-white shadow-sm border-b fixed top-0 left-0 right-0 z-50">
+            <div class="flex items-center justify-between px-4 py-3">
+                <div class="flex items-center space-x-4">
+                    <button @click="toggleSidebar" class="p-2 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-bars text-gray-600"></i>
+                    </button>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-graduation-cap text-blue-600 text-xl"></i>
+                        <span class="text-xl font-bold text-blue-600">RecruitX</span>
+                    </div>
+                </div>
+                
+                <div class="flex-1 max-w-xl mx-8">
+                    <div class="relative">
+                        <input v-model="searchQuery" @input="searchJobs" type="text" placeholder="Search jobs by title, company, location, skills..." 
+                               class="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-4">
+                    <button @click="viewNotifications" class="relative p-2 rounded-lg hover:bg-gray-100">
+                        <i class="fas fa-bell text-gray-600"></i>
+                        <span v-if="notifications.length > 0" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center" v-text="notifications.length"></span>
+                    </button>
+                    <div class="relative">
+                        <button @click="toggleProfileDropdown" class="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100">
+                            <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-white text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium" v-text="studentProfile.name"></span>
+                        </button>
+                        <div v-if="showProfileDropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border">
+                            <a @click="viewProfile" class="block px-4 py-2 text-sm hover:bg-gray-100">
+                                <i class="fas fa-user mr-2"></i> My Profile
+                            </a>
+                            <a @click="viewSettings" class="block px-4 py-2 text-sm hover:bg-gray-100">
+                                <i class="fas fa-cog mr-2"></i> Settings
+                            </a>
+                            <hr class="my-1">
+                            <a @click="logout" class="block px-4 py-2 text-sm text-red-600 hover:bg-gray-100">
+                                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex pt-16">
+            <!-- Sidebar -->
+            <aside :class="['bg-white shadow-lg border-r fixed left-0 top-16 bottom-0 transition-all', sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded']">
+                <nav class="p-4">
+                    <ul class="space-y-2">
+                        <li v-for="item in navigationItems" :key="item.action">
+                            <a @click="navigateTo(item.action)" 
+                               :class="['flex items-center space-x-3 px-3 py-2 rounded-lg transition', 
+                                        currentRoute === item.action ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-100']">
+                                <i :class="item.icon"></i>
+                                <span v-if="!sidebarCollapsed" class="text-sm font-medium" v-text="item.label"></span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main :class="['flex-1 transition-all', sidebarCollapsed ? 'ml-20' : 'ml-64']">
+                <div class="p-6">
+                    <!-- Dashboard Overview -->
+                    <div v-if="currentView === 'dashboard'" class="space-y-6">
+                        <!-- Header -->
+                        <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-8 text-white mb-8">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h2 class="text-3xl font-bold mb-2">Student Dashboard</h2>
+                                    <p class="text-blue-100">Welcome back! Here's your placement journey overview</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-4xl font-bold" v-text="profileCompletion + '%'">75%</div>
+                                    <div class="text-blue-100 text-sm">Profile Complete</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Dashboard Overview Cards -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                            <div v-for="card in summaryCards" :key="card.label" 
+                                 @click="navigateTo(card.action)"
+                                 :class="['bg-white rounded-xl shadow-lg border-0 overflow-hidden hover:shadow-xl transition-all duration-300 cursor-pointer hover:scale-[1.02]',
+                                 card.bgColor + ' hover:shadow-2xl']">
+                                <div class="p-6">
+                                    <div class="flex items-center justify-between mb-4">
+                                        <div class="w-12 h-12 rounded-lg flex items-center justify-center text-white" 
+                                             :class="card.bgColor">
+                                            <i :class="card.icon"></i>
+                                        </div>
+                                        <span class="text-2xl font-bold" :class="card.textColor" v-text="card.value"></span>
+                                    </div>
+                                    <h3 class="text-lg font-semibold text-gray-900" v-text="card.label"></h3>
+                                    <p class="text-sm text-gray-600" v-text="card.description"></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Application Status Summary -->
+                        <div class="bg-white rounded-xl shadow-lg border-0 overflow-hidden mb-8">
+                            <div class="bg-gradient-to-r from-blue-50 to-purple-50 px-6 py-4 border-b border-blue-100">
+                                <h3 class="text-xl font-semibold text-gray-900 flex items-center">
+                                    <i class="fas fa-chart-line text-blue-600 mr-3"></i>
+                                    Application Status Summary
+                                </h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    <div v-for="stat in applicationStats" :key="stat.label" class="space-y-2">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <span class="text-sm font-medium text-gray-700" v-text="stat.label"></span>
+                                            <span class="text-sm font-bold text-gray-900" v-text="stat.value"></span>
+                                        </div>
+                                        <div class="w-full bg-gray-200 rounded-full h-2">
+                                            <div class="h-2 rounded-full transition-all duration-500" 
+                                                 :class="stat.color" 
+                                                 :style="{width: stat.percentage + '%'}"></div>
+                                        </div>
+                                        <span class="text-xs text-gray-500" v-text="stat.percentage + '%'"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Recent Applications Table -->
+                        <div class="bg-white rounded-xl shadow-lg border-0 overflow-hidden mb-8">
+                            <div class="bg-gradient-to-r from-blue-50 to-purple-50 px-6 py-4 border-b border-blue-100">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xl font-semibold text-gray-900 flex items-center">
+                                        <i class="fas fa-clock text-blue-600 mr-3"></i>
+                                        Recent Applications
+                                    </h3>
+                                    <button @click="navigateTo('applied_jobs')" 
+                                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                                        View All
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job Title</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Applied Date</th>
+                                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr v-for="app in recentApplications" :key="app.id" 
+                                            class="hover:bg-gray-50 transition-colors">
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900" v-text="app.company"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" v-text="app.jobTitle"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap">
+                                                <span :class="['px-3 py-1 rounded-full text-xs font-semibold',
+                                                        app.status === 'Applied' ? 'bg-blue-100 text-blue-800' :
+                                                        app.status === 'Shortlisted' ? 'bg-yellow-100 text-yellow-800' :
+                                                        app.status === 'Selected' ? 'bg-green-100 text-green-800' :
+                                                        'bg-red-100 text-red-800']" v-text="app.status"></span>
+                                            </td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" v-text="formatDate(app.appliedDate)"></td>
+                                            <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                                <button @click="viewApplicationTimeline(app)" 
+                                                        class="text-blue-600 hover:text-blue-900 font-medium">
+                                                    View Details
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        
+                        <!-- Notifications Preview -->
+                        <div class="bg-white rounded-xl shadow-lg border-0 overflow-hidden">
+                            <div class="bg-gradient-to-r from-blue-50 to-purple-50 px-6 py-4 border-b border-blue-100">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xl font-semibold text-gray-900 flex items-center">
+                                        <i class="fas fa-bell text-blue-600 mr-3"></i>
+                                        Recent Notifications
+                                    </h3>
+                                    <button @click="navigateTo('notifications')" 
+                                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm font-medium">
+                                        View All
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="p-6">
+                                <div v-if="recentNotifications.length === 0" class="text-center py-8">
+                                    <i class="fas fa-bell-slash text-4xl text-gray-300 mb-3"></i>
+                                    <p class="text-gray-500">No new notifications</p>
+                                </div>
+                                <div v-else class="space-y-4">
+                                    <div v-for="notification in recentNotifications" :key="notification.id" 
+                                         class="flex items-start space-x-3 p-4 rounded-lg hover:bg-gray-50 transition-colors cursor-pointer"
+                                         @click="markNotificationAsRead(notification)">
+                                        <div class="flex-shrink-0">
+                                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-white text-sm"
+                                                 :class="notification.type === 'interview' ? 'bg-purple-500' :
+                                                         notification.type === 'shortlist' ? 'bg-yellow-500' :
+                                                         notification.type === 'selection' ? 'bg-green-500' :
+                                                         'bg-red-500'">
+                                                <i :class="notification.icon"></i>
+                                            </div>
+                                        </div>
+                                        <div class="flex-1">
+                                            <p class="text-sm font-medium text-gray-900" v-text="notification.message"></p>
+                                            <p class="text-xs text-gray-500 mt-1" v-text="formatDate(notification.createdAt)"></p>
+                                        </div>
+                                        <div v-if="!notification.read" class="flex-shrink-0">
+                                            <div class="w-2 h-2 bg-blue-600 rounded-full"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Application Timeline Modal -->
+                    <div v-if="showTimelineModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                        <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                            <!-- Modal Header -->
+                            <div class="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white rounded-t-xl">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h2 class="text-2xl font-bold mb-2" v-text="currentApplication.jobTitle"></h2>
+                                        <p class="text-blue-100" v-text="currentApplication.company"></p>
+                                    </div>
+                                    <button @click="closeTimelineModal" class="text-white hover:text-gray-200 transition-colors">
+                                        <i class="fas fa-times text-2xl"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Timeline Content -->
+                            <div class="p-6">
+                                <!-- Application Overview -->
+                                <div class="bg-blue-50 rounded-lg p-4 mb-6">
+                                    <div class="flex justify-between items-center">
+                                        <div>
+                                            <p class="text-sm text-gray-600">Application Status</p>
+                                            <p class="text-xl font-bold text-gray-900" v-text="currentApplication.status"></p>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-sm text-gray-600">Applied Date</p>
+                                            <p class="text-lg font-semibold text-gray-900" v-text="formatDate(currentApplication.appliedDate)"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Timeline -->
+                                <div class="relative">
+                                    <div class="absolute left-8 top-0 bottom-0 w-0.5 bg-gray-300"></div>
+                                    
+                                    <div v-for="(stage, index) in timelineStages" :key="stage.name" 
+                                         class="relative flex items-center mb-8">
+                                        <!-- Timeline Dot -->
+                                        <div class="absolute left-6 w-4 h-4 rounded-full border-4 border-white z-10"
+                                             :class="stage.completed ? 'bg-green-500' : 'bg-gray-300'"></div>
+                                        
+                                        <!-- Timeline Content -->
+                                        <div class="ml-16 flex-1">
+                                            <div class="bg-white rounded-lg border p-4 shadow-sm"
+                                                 :class="stage.completed ? 'border-green-200' : 'border-gray-200 opacity-60'">
+                                                <div class="flex justify-between items-start mb-2">
+                                                    <h4 class="font-semibold text-gray-900" v-text="stage.name"></h4>
+                                                    <span v-if="stage.completed" 
+                                                          class="text-xs text-green-600 font-medium">
+                                                        <i class="fas fa-check-circle mr-1"></i>
+                                                        Completed
+                                                    </span>
+                                                    <span v-else class="text-xs text-gray-500 font-medium">
+                                                        <i class="fas fa-clock mr-1"></i>
+                                                        Pending
+                                                    </span>
+                                                </div>
+                                                <p class="text-sm text-gray-600 mb-2" v-text="stage.description"></p>
+                                                <div v-if="stage.completed && stage.date" class="text-xs text-gray-500">
+                                                    <i class="fas fa-calendar-alt mr-1"></i>
+                                                    <span v-text="formatDateTime(stage.date)"></span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="flex justify-end space-x-4 mt-6 pt-4 border-t">
+                                    <button @click="closeTimelineModal" 
+                                            class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                                        <i class="fas fa-times mr-2"></i>Close
+                                    </button>
+                                    <button v-if="currentApplication.status === 'Applied'" @click="withdrawApplication(currentApplication)" 
+                                            class="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors font-medium">
+                                        <i class="fas fa-trash mr-2"></i>Withdraw Application
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Browse Jobs View -->
+                    <div v-if="currentView === 'browse_jobs'" class="space-y-6">
+                        <!-- Header -->
+                        <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-xl p-8 text-white mb-8">
+                            <h2 class="text-3xl font-bold mb-2">Browse Jobs</h2>
+                            <p class="text-blue-100">Find your dream job from our curated listings</p>
+                        </div>
+                        
+                        <!-- Filters -->
+                        <div class="bg-white rounded-xl shadow-lg border-0 overflow-hidden mb-6">
+                            <div class="bg-gradient-to-r from-blue-50 to-purple-50 px-6 py-4 border-b border-blue-100">
+                                <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                                    <i class="fas fa-filter text-blue-600 mr-3"></i>
+                                    Filter Jobs
+                                </h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Location</label>
+                                        <select v-model="jobFilters.location" @change="filterJobs" 
+                                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="">All Locations</option>
+                                            <option value="Bangalore">Bangalore</option>
+                                            <option value="Mumbai">Mumbai</option>
+                                            <option value="Delhi">Delhi</option>
+                                            <option value="Hyderabad">Hyderabad</option>
+                                            <option value="Remote">Remote</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Job Type</label>
+                                        <select v-model="jobFilters.type" @change="filterJobs"
+                                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="">All Types</option>
+                                            <option value="Full-time">Full-time</option>
+                                            <option value="Part-time">Part-time</option>
+                                            <option value="Internship">Internship</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Salary Range</label>
+                                        <select v-model="jobFilters.salary" @change="filterJobs"
+                                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="">All Salaries</option>
+                                            <option value="0-5">0-5 LPA</option>
+                                            <option value="5-10">5-10 LPA</option>
+                                            <option value="10-15">10-15 LPA</option>
+                                            <option value="15+">15+ LPA</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Experience Level</label>
+                                        <select v-model="jobFilters.experienceLevel" @change="filterJobs"
+                                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="">All Levels</option>
+                                            <option value="Entry-level">Entry-level</option>
+                                            <option value="Mid-level">Mid-level</option>
+                                            <option value="Senior">Senior</option>
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Company</label>
+                                        <select v-model="jobFilters.company" @change="filterJobs"
+                                                class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <option value="">All Companies</option>
+                                            <option value="TechCorp">TechCorp</option>
+                                            <option value="DataSystems">DataSystems</option>
+                                            <option value="WebSolutions">WebSolutions</option>
+                                            <option value="StartUpHub">StartUpHub</option>
+                                            <option value="FreelanceTech">FreelanceTech</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="mt-4 flex justify-end">
+                                    <button @click="clearFilters" 
+                                            class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors">
+                                        <i class="fas fa-times mr-2"></i>Clear Filters
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Jobs Count -->
+                        <div class="flex items-center justify-between mb-4">
+                            <p class="text-gray-600">
+                                Showing <span class="font-semibold text-gray-900" v-text="filteredJobs.length"></span> jobs
+                            </p>
+                            <select v-model="sortBy" @change="sortJobs" 
+                                    class="px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="recent">Most Recent</option>
+                                <option value="salary-high">Salary: High to Low</option>
+                                <option value="salary-low">Salary: Low to High</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Jobs List -->
+                        <div v-if="filteredJobs.length === 0" class="text-center py-12">
+                            <i class="fas fa-briefcase text-6xl text-gray-300 mb-4"></i>
+                            <p class="text-gray-500 text-lg">No jobs found matching your criteria</p>
+                            <p class="text-gray-400 text-sm mt-2">Try adjusting your filters or search terms</p>
+                        </div>
+                        
+                        <div v-else class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <div v-for="job in filteredJobs" :key="job.id" 
+                                 class="bg-white rounded-xl shadow-lg border-0 overflow-hidden hover:shadow-xl transition-all duration-300 hover:scale-[1.02]">
+                                <!-- Job Header -->
+                                <div class="bg-gradient-to-r from-blue-50 to-purple-50 px-6 py-4 border-b border-blue-100">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <h3 class="text-xl font-bold text-gray-900 mb-1" v-text="job.title"></h3>
+                                            <p class="text-blue-600 font-medium" v-text="job.company"></p>
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-semibold">
+                                                <span v-text="formatSalary(job)"></span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- Job Details -->
+                                <div class="p-6">
+                                    <p class="text-gray-700 mb-4 line-clamp-2" v-text="job.description"></p>
+                                    
+                                    <!-- Job Meta -->
+                                    <div class="flex flex-wrap gap-2 mb-4">
+                                        <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-lg text-sm font-medium">
+                                            <i class="fas fa-map-marker-alt mr-1"></i><span v-text="job.location"></span>
+                                        </span>
+                                        <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-lg text-sm font-medium">
+                                            <i class="fas fa-briefcase mr-1"></i><span v-text="job.type"></span>
+                                        </span>
+                                        <span class="bg-orange-100 text-orange-800 px-3 py-1 rounded-lg text-sm font-medium">
+                                            <i class="fas fa-chart-line mr-1"></i><span v-text="job.experienceLevel"></span>
+                                        </span>
+                                    </div>
+                                    
+                                    <!-- Skills -->
+                                    <div class="mb-4">
+                                        <p class="text-sm text-gray-600 mb-2">Key Skills:</p>
+                                        <div class="flex flex-wrap gap-2">
+                                            <span v-for="skill in job.skills.slice(0, 4)" :key="skill" 
+                                                  class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs">
+                                                <span v-text="skill"></span>
+                                            </span>
+                                            <span v-if="job.skills.length > 4" 
+                                                  class="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs">
+                                                <span v-text="'+' + (job.skills.length - 4) + ' more'"></span>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Posted Date -->
+                                    <div class="flex items-center justify-between mb-4">
+                                        <p class="text-sm text-gray-500">
+                                            <i class="fas fa-calendar-alt mr-1"></i>
+                                            Posted <span v-text="formatDate(job.postedDate)"></span>
+                                        </p>
+                                    </div>
+                                    
+                                    <!-- Action Buttons -->
+                                    <div class="flex space-x-3">
+                                        <button @click="viewJobDetails(job)" 
+                                                class="flex-1 px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                                            <i class="fas fa-eye mr-2"></i>View Details
+                                        </button>
+                                        <button v-if="!job.applied" @click="applyForJob(job)" 
+                                                class="flex-1 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
+                                            <i class="fas fa-paper-plane mr-2"></i>Apply Now
+                                        </button>
+                                        <button v-else disabled 
+                                                class="flex-1 px-4 py-3 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed font-medium">
+                                            <i class="fas fa-check mr-2"></i>Applied
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Job Details Modal -->
+                    <div v-if="showJobDetailModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+                        <div class="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+                            <!-- Modal Header -->
+                            <div class="bg-gradient-to-r from-blue-600 to-purple-600 p-6 text-white rounded-t-xl">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <h2 class="text-2xl font-bold mb-2" v-text="currentJobDetail.title"></h2>
+                                        <p class="text-blue-100" v-text="currentJobDetail.company"></p>
+                                    </div>
+                                    <button @click="closeJobDetailModal" class="text-white hover:text-gray-200 transition-colors">
+                                        <i class="fas fa-times text-2xl"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <!-- Modal Content -->
+                            <div class="p-6">
+                                <!-- Job Overview -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                                    <div class="bg-blue-50 rounded-lg p-4">
+                                        <div class="flex items-center text-blue-600 mb-2">
+                                            <i class="fas fa-map-marker-alt mr-2"></i>
+                                            <span class="font-medium">Location</span>
+                                        </div>
+                                        <p class="text-gray-900 font-semibold" v-text="currentJobDetail.location"></p>
+                                    </div>
+                                    <div class="bg-purple-50 rounded-lg p-4">
+                                        <div class="flex items-center text-purple-600 mb-2">
+                                            <i class="fas fa-briefcase mr-2"></i>
+                                            <span class="font-medium">Job Type</span>
+                                        </div>
+                                        <p class="text-gray-900 font-semibold" v-text="currentJobDetail.type"></p>
+                                    </div>
+                                    <div class="bg-green-50 rounded-lg p-4">
+                                        <div class="flex items-center text-green-600 mb-2">
+                                            <i class="fas fa-chart-line mr-2"></i>
+                                            <span class="font-medium">Experience Level</span>
+                                        </div>
+                                        <p class="text-gray-900 font-semibold" v-text="currentJobDetail.experienceLevel"></p>
+                                    </div>
+                                    <div class="bg-orange-50 rounded-lg p-4">
+                                        <div class="flex items-center text-orange-600 mb-2">
+                                            <i class="fas fa-money-bill-wave mr-2"></i>
+                                            <span class="font-medium">Salary</span>
+                                        </div>
+                                        <p class="text-gray-900 font-semibold"><span v-text="formatSalary(currentJobDetail)"></span></p>
+                                    </div>
+                                </div>
+                                
+                                <!-- Description -->
+                                <div class="mb-6">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-3">Job Description</h3>
+                                    <p class="text-gray-700 leading-relaxed" v-text="currentJobDetail.description"></p>
+                                </div>
+                                
+                                <!-- Skills Required -->
+                                <div class="mb-6">
+                                    <h3 class="text-lg font-semibold text-gray-900 mb-3">Skills Required</h3>
+                                    <div class="flex flex-wrap gap-2">
+                                        <span v-for="skill in currentJobDetail.skills" :key="skill" 
+                                              class="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg text-sm font-medium">
+                                            <span v-text="skill"></span>
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Posted Date -->
+                                <div class="mb-6">
+                                    <p class="text-sm text-gray-500">
+                                        <i class="fas fa-calendar-alt mr-1"></i>
+                                        Posted on <span v-text="formatDate(currentJobDetail.postedDate)"></span>
+                                    </p>
+                                </div>
+                                
+                                <!-- Action Buttons -->
+                                <div class="flex space-x-4">
+                                    <button @click="closeJobDetailModal" 
+                                            class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-medium">
+                                        <i class="fas fa-arrow-left mr-2"></i>Back to Jobs
+                                    </button>
+                                    <button v-if="!currentJobDetail.applied" @click="applyForJob(currentJobDetail)" 
+                                            class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
+                                        <i class="fas fa-paper-plane mr-2"></i>Apply Now
+                                    </button>
+                                    <button v-else disabled 
+                                            class="px-6 py-3 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed font-medium">
+                                        <i class="fas fa-check mr-2"></i>Already Applied
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Related Jobs Section -->
+                    <div v-if="showJobDetailModal && relatedJobs.length > 0" class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4" 
+                         @click="closeJobDetailModal">
+                        <div class="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" @click.stop>
+                            <div class="p-6">
+                                <h3 class="text-xl font-bold text-gray-900 mb-6">Related Jobs</h3>
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                                    <div v-for="job in relatedJobs" :key="job.id" 
+                                         class="bg-white border rounded-lg p-4 hover:shadow-lg transition-all duration-300 cursor-pointer"
+                                         @click="viewJobDetails(job)">
+                                        <h4 class="font-semibold text-gray-900 mb-2" v-text="job.title"></h4>
+                                        <p class="text-blue-600 text-sm mb-2" v-text="job.company"></p>
+                                        <p class="text-gray-700 text-sm mb-3 line-clamp-2" v-text="job.description"></p>
+                                        <div class="flex justify-between items-center">
+                                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-xs font-semibold">
+                                                <span v-text="formatSalary(job)"></span>
+                                            </span>
+                                            <span class="text-gray-500 text-xs" v-text="job.location"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Applied Jobs View -->
+                    <div v-if="currentView === 'applied_jobs'" class="space-y-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Applied Jobs</h2>
+                        
+                        <!-- Status Filter -->
+                        <div class="bg-white rounded-lg shadow-sm border p-4 mb-6">
+                            <div class="flex space-x-4">
+                                <button v-for="status in statusFilters" :key="status.value"
+                                        @click="filterApplications(status.value)"
+                                        :class="['px-4 py-2 rounded-lg transition',
+                                                currentStatusFilter === status.value ? 
+                                                'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300']">
+                                    <span v-text="status.label"></span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Applications List -->
+                        <div class="space-y-4">
+                            <div v-for="app in filteredApplications" :key="app.id" 
+                                 class="bg-white rounded-lg shadow-sm border p-6 hover:shadow-md transition">
+                                <div class="flex justify-between items-start">
+                                    <div class="flex-1">
+                                        <h3 class="text-lg font-semibold text-gray-900" v-text="app.jobTitle"></h3>
+                                        <p class="text-gray-600 mb-2" v-text="app.company"></p>
+                                        <p class="text-gray-700 mb-4" v-text="app.description"></p>
+                                        <div class="flex items-center justify-between">
+                                            <span :class="['px-3 py-1 rounded-full text-sm font-medium',
+                                                        app.status === 'Applied' ? 'bg-blue-100 text-blue-800' :
+                                                        app.status === 'Shortlisted' ? 'bg-yellow-100 text-yellow-800' :
+                                                        app.status === 'Rejected' ? 'bg-red-100 text-red-800' :
+                                                        'bg-green-100 text-green-800']" v-text="app.status"></span>
+                                            <span class="text-sm text-gray-500" v-text="app.appliedDate"></span>
+                                        </div>
+                                    </div>
+                                    <button @click="viewApplicationDetails(app)" 
+                                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                        View Details
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Recommended Jobs View -->
+                    <div v-if="currentView === 'recommended_jobs'" class="space-y-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Recommended Jobs</h2>
+                        
+                        <div class="space-y-4">
+                            <div v-for="job in recommendedJobs" :key="job.id" 
+                                 class="bg-white rounded-lg shadow-sm border p-6 hover:shadow-md transition">
+                                <div class="flex justify-between items-start">
+                                    <div class="flex-1">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <h3 class="text-lg font-semibold text-gray-900" v-text="job.title"></h3>
+                                            <div class="flex items-center space-x-2">
+                                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm font-medium">
+                                                    <span v-text="job.matchPercentage + '% Match'"></span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                        <p class="text-gray-600 mb-2" v-text="job.company"></p>
+                                        <p class="text-gray-700 mb-4" v-text="job.description"></p>
+                                        <div class="flex flex-wrap gap-2 mb-4">
+                                            <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded text-sm" v-text="job.location"></span>
+                                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded text-sm" v-text="job.type"></span>
+                                            <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded text-sm" v-text="job.salary"></span>
+                                        </div>
+                                        <div v-if="job.missingSkills && job.missingSkills.length > 0" class="mb-4">
+                                            <p class="text-sm text-gray-600 mb-2">Missing required skills:</p>
+                                            <div class="flex flex-wrap gap-2">
+                                                <span v-for="skill in job.missingSkills" :key="skill" 
+                                                      class="bg-red-100 text-red-800 px-2 py-1 rounded text-sm" v-text="skill"></span>
+                                            </div>
+                                        </div>
+                                        <div class="flex space-x-3">
+                                            <button @click="viewJobDetails(job)" 
+                                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                                View Details
+                                            </button>
+                                            <button v-if="!job.applied" @click="applyForJob(job)" 
+                                                    class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                                                Apply Now
+                                            </button>
+                                            <button v-else disabled 
+                                                    class="px-4 py-2 bg-gray-300 text-gray-500 rounded-lg cursor-not-allowed">
+                                                Applied
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Interviews View -->
+                    <div v-if="currentView === 'interviews'" class="space-y-6">
+                        <!-- Header Section -->
+                        <div class="bg-gradient-to-r from-purple-600 to-blue-600 rounded-xl p-8 text-white mb-8">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <h2 class="text-3xl font-bold mb-2">Interview Management</h2>
+                                    <p class="text-purple-100">Manage your upcoming and past interviews</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="text-4xl font-bold" v-text="upcomingInterviews.length"></div>
+                                    <div class="text-purple-100 text-sm">Upcoming</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Upcoming Interviews -->
+                        <div class="bg-white rounded-xl shadow-lg border-0 overflow-hidden mb-8">
+                            <div class="bg-gradient-to-r from-purple-50 to-blue-50 px-6 py-4 border-b border-purple-100">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xl font-semibold text-gray-900 flex items-center">
+                                        <i class="fas fa-calendar-alt text-purple-600 mr-3"></i>
+                                        Upcoming Interviews
+                                    </h3>
+                                    <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium" 
+                                          v-text="upcomingInterviews.length + ' Scheduled'"></span>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6">
+                                <div v-if="upcomingInterviews.length === 0" class="text-center py-12">
+                                    <i class="fas fa-calendar-times text-6xl text-gray-300 mb-4"></i>
+                                    <p class="text-gray-500 text-lg">No upcoming interviews scheduled</p>
+                                    <p class="text-gray-400 text-sm mt-2">Check back later for new interview opportunities</p>
+                                </div>
+                                
+                                <div v-else class="space-y-6">
+                                    <div v-for="interview in upcomingInterviews" :key="interview.id" 
+                                         class="bg-gradient-to-br from-white to-purple-50 rounded-xl border border-purple-200 p-6 hover:shadow-xl transition-all duration-300 hover:scale-[1.02]">
+                                        <div class="flex justify-between items-start">
+                                            <div class="flex-1">
+                                                <!-- Company Header -->
+                                                <div class="flex items-center mb-4">
+                                                    <div class="w-16 h-16 bg-gradient-to-br from-purple-500 to-blue-500 rounded-xl flex items-center justify-center text-white font-bold text-xl mr-4">
+                                                        <span v-text="interview.company.charAt(0)"></span>
+                                                    </div>
+                                                    <div>
+                                                        <h4 class="text-xl font-bold text-gray-900" v-text="interview.company"></h4>
+                                                        <p class="text-purple-600 font-medium" v-text="interview.position"></p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Interview Details -->
+                                                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                                                    <div class="bg-white rounded-lg p-4 border border-purple-100">
+                                                        <div class="flex items-center text-purple-600 mb-2">
+                                                            <i class="fas fa-calendar mr-2"></i>
+                                                            <span class="text-sm font-medium">Date</span>
+                                                        </div>
+                                                        <p class="text-gray-900 font-semibold" v-text="interview.date"></p>
+                                                    </div>
+                                                    <div class="bg-white rounded-lg p-4 border border-purple-100">
+                                                        <div class="flex items-center text-purple-600 mb-2">
+                                                            <i class="fas fa-clock mr-2"></i>
+                                                            <span class="text-sm font-medium">Time</span>
+                                                        </div>
+                                                        <p class="text-gray-900 font-semibold" v-text="interview.time"></p>
+                                                    </div>
+                                                    <div class="bg-white rounded-lg p-4 border border-purple-100">
+                                                        <div class="flex items-center text-purple-600 mb-2">
+                                                            <i class="fas fa-video mr-2"></i>
+                                                            <span class="text-sm font-medium">Type</span>
+                                                        </div>
+                                                        <p class="text-gray-900 font-semibold" v-text="interview.type"></p>
+                                                    </div>
+                                                </div>
+                                                
+                                                <!-- Time Slot Selection -->
+                                                <div v-if="interview.slots && interview.slots.length > 0" class="mb-6">
+                                                    <div class="flex items-center mb-3">
+                                                        <i class="fas fa-clock text-purple-600 mr-2"></i>
+                                                        <p class="text-sm font-semibold text-gray-700">Select Your Preferred Time Slot:</p>
+                                                    </div>
+                                                    <div class="flex flex-wrap gap-3">
+                                                        <button v-for="slot in interview.slots" :key="slot.time"
+                                                                @click="selectInterviewSlot(interview, slot)"
+                                                                :class="['px-4 py-3 rounded-lg font-medium transition-all duration-200 border-2',
+                                                                        !slot.available ? 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed' :
+                                                                        interview.selectedSlot === slot.time ? 
+                                                                        'bg-gradient-to-r from-purple-600 to-blue-600 text-white border-purple-600 shadow-lg transform scale-105' : 
+                                                                        'bg-white text-gray-700 border-purple-200 hover:border-purple-400 hover:shadow-md']">
+                                                            <div class="flex items-center">
+                                                                <i v-if="!slot.available" class="fas fa-times-circle mr-2"></i>
+                                                                <i v-else-if="interview.selectedSlot === slot.time" class="fas fa-check-circle mr-2"></i>
+                                                                <i v-else class="far fa-circle mr-2"></i>
+                                                                <span v-text="slot.time"></span>
+                                                            </div>
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <!-- Action Buttons -->
+                                            <div class="flex flex-col space-y-3 ml-6">
+                                                <button v-if="interview.selectedSlot" @click="confirmInterview(interview)" 
+                                                        class="px-6 py-3 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 font-medium">
+                                                    <i class="fas fa-check mr-2"></i>
+                                                    Confirm
+                                                </button>
+                                                <button @click="rescheduleInterview(interview)" 
+                                                        class="px-6 py-3 bg-gradient-to-r from-blue-500 to-purple-600 text-white rounded-lg hover:from-blue-600 hover:to-purple-700 transition-all duration-200 shadow-lg hover:shadow-xl transform hover:scale-105 font-medium">
+                                                    <i class="fas fa-sync-alt mr-2"></i>
+                                                    Reschedule
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Past Interviews -->
+                        <div class="bg-white rounded-xl shadow-lg border-0 overflow-hidden">
+                            <div class="bg-gradient-to-r from-gray-50 to-gray-100 px-6 py-4 border-b border-gray-200">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="text-xl font-semibold text-gray-900 flex items-center">
+                                        <i class="fas fa-history text-gray-600 mr-3"></i>
+                                        Interview History
+                                    </h3>
+                                    <span class="bg-gray-100 text-gray-800 px-3 py-1 rounded-full text-sm font-medium" 
+                                          v-text="pastInterviews.length + ' Completed'"></span>
+                                </div>
+                            </div>
+                            
+                            <div class="p-6">
+                                <div v-if="pastInterviews.length === 0" class="text-center py-12">
+                                    <i class="fas fa-history text-6xl text-gray-300 mb-4"></i>
+                                    <p class="text-gray-500 text-lg">No interview history yet</p>
+                                    <p class="text-gray-400 text-sm mt-2">Your completed interviews will appear here</p>
+                                </div>
+                                
+                                <div v-else class="space-y-4">
+                                    <div v-for="interview in pastInterviews" :key="interview.id" 
+                                         class="bg-gradient-to-r from-gray-50 to-white rounded-lg border border-gray-200 p-5 hover:shadow-md transition-all duration-200">
+                                        <div class="flex justify-between items-center">
+                                            <div class="flex items-center space-x-4">
+                                                <div class="w-12 h-12 bg-gradient-to-br from-gray-400 to-gray-600 rounded-lg flex items-center justify-center text-white font-bold">
+                                                    <span v-text="interview.company.charAt(0)"></span>
+                                                </div>
+                                                <div>
+                                                    <h4 class="font-semibold text-gray-900" v-text="interview.company"></h4>
+                                                    <p class="text-gray-600 text-sm" v-text="interview.position"></p>
+                                                    <p class="text-gray-500 text-xs mt-1" v-text="interview.date"></p>
+                                                </div>
+                                            </div>
+                                            <div class="flex items-center space-x-3">
+                                                <span :class="['px-4 py-2 rounded-full text-sm font-semibold',
+                                                                interview.status === 'Completed' ? 'bg-green-100 text-green-800 border border-green-200' :
+                                                                interview.status === 'Confirmed' ? 'bg-blue-100 text-blue-800 border border-blue-200' :
+                                                                interview.status === 'Cancelled' ? 'bg-red-100 text-red-800 border border-red-200' :
+                                                                'bg-gray-100 text-gray-800 border border-gray-200']">
+                                                    <i v-if="interview.status === 'Completed'" class="fas fa-check-circle mr-1"></i>
+                                                    <i v-else-if="interview.status === 'Confirmed'" class="fas fa-calendar-check mr-1"></i>
+                                                    <i v-else-if="interview.status === 'Cancelled'" class="fas fa-times-circle mr-1"></i>
+                                                    <span v-text="interview.status"></span>
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Notifications View -->
+                    <div v-if="currentView === 'notifications'" class="space-y-6">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Notifications</h2>
+                        
+                        <!-- Notification Filters -->
+                        <div class="bg-white rounded-lg shadow-sm border p-4 mb-6">
+                            <div class="flex space-x-4">
+                                <button v-for="filter in notificationFilters" :key="filter.value"
+                                        @click="filterNotifications(filter.value)"
+                                        :class="['px-4 py-2 rounded-lg transition',
+                                                currentNotificationFilter === filter.value ? 
+                                                'bg-blue-600 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300']">
+                                    <span v-text="filter.label"></span>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Notifications List -->
+                        <div class="space-y-3">
+                            <div v-for="notification in filteredNotifications" :key="notification.id" 
+                                 :class="['bg-white rounded-lg shadow-sm border p-4 hover:shadow-md transition cursor-pointer',
+                                         !notification.read ? 'border-l-4 border-l-blue-500' : '']"
+                                 @click="markNotificationAsRead(notification)">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex items-start space-x-3">
+                                        <div :class="['w-10 h-10 rounded-full flex items-center justify-center',
+                                                notification.type === 'application_status' ? 'bg-blue-100' :
+                                                notification.type === 'new_job' ? 'bg-green-100' :
+                                                notification.type === 'interview' ? 'bg-purple-100' :
+                                                'bg-gray-100']">
+                                            <i :class="['fas',
+                                                      notification.type === 'application_status' ? 'fa-file-alt text-blue-600' :
+                                                      notification.type === 'new_job' ? 'fa-briefcase text-green-600' :
+                                                      notification.type === 'interview' ? 'fa-calendar-alt text-purple-600' :
+                                                      'fa-info-circle text-gray-600']"></i>
+                                        </div>
+                                        <div class="flex-1">
+                                            <h4 class="font-medium text-gray-900" v-text="notification.title"></h4>
+                                            <p class="text-sm text-gray-600 mt-1" v-text="notification.message"></p>
+                                            <p class="text-xs text-gray-500 mt-2" v-text="notification.time"></p>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <span v-if="!notification.read" 
+                                              class="w-2 h-2 bg-blue-500 rounded-full"></span>
+                                        <button @click.stop="deleteNotification(notification.id)" 
+                                                class="text-gray-400 hover:text-red-500">
+                                            <i class="fas fa-trash text-sm"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Empty State -->
+                        <div v-if="filteredNotifications.length === 0" 
+                             class="bg-white rounded-lg shadow-sm border p-12 text-center">
+                            <i class="fas fa-bell-slash text-4xl text-gray-300 mb-4"></i>
+                            <p class="text-gray-500">No notifications found</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Profile View -->
+                    <div v-if="currentView === 'profile'" class="max-w-4xl mx-auto">
+                        <h2 class="text-2xl font-bold text-gray-900 mb-6">Profile Management</h2>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                            <!-- Profile Form -->
+                            <div class="lg:col-span-2 bg-white rounded-lg shadow-sm border p-6">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Personal Information</h3>
+                                <form @submit.prevent="updateProfile" class="space-y-4">
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                                            <input v-model="profileForm.firstName" type="text" required
+                                                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                                            <input v-model="profileForm.lastName" type="text" required
+                                                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                        <input v-model="profileForm.email" type="email" required
+                                               class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                                        <input v-model="profileForm.phone" type="tel"
+                                               class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                                            <select v-model="profileForm.branch" required
+                                                    class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                                <option value="">Select Department</option>
+                                                <option value="Computer Science">Computer Science</option>
+                                                <option value="Information Technology">Information Technology</option>
+                                                <option value="Electronics & Communication">Electronics & Communication</option>
+                                                <option value="Mechanical Engineering">Mechanical Engineering</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-sm font-medium text-gray-700 mb-2">Graduation Year</label>
+                                            <input v-model="profileForm.graduationYear" type="number" required
+                                                   class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                        </div>
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">CGPA</label>
+                                        <input v-model="profileForm.cgpa" type="number" step="0.01" min="0" max="10" required
+                                               class="w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                    </div>
+                                    
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-700 mb-2">Skills</label>
+                                        <div class="flex items-center space-x-2 mb-2">
+                                            <input v-model="newSkill" @keyup.enter="addSkill" 
+                                                   placeholder="Add a skill" 
+                                                   class="flex-1 px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                            <button type="button" @click="addSkill" 
+                                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                                Add
+                                            </button>
+                                        </div>
+                                        <div class="flex flex-wrap gap-2">
+                                            <span v-for="skill in profileForm.skills" :key="skill"
+                                                  class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm flex items-center">
+                                                <span v-text="skill"></span>
+                                                <button type="button" @click="removeSkill(skill)" 
+                                                        class="ml-2 text-red-500 hover:text-red-700">
+                                                    <i class="fas fa-times"></i>
+                                                </button>
+                                            </span>
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="flex justify-end space-x-4 pt-4">
+                                        <button type="button" @click="cancelEdit" 
+                                                class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                                            Cancel
+                                        </button>
+                                        <button type="submit" :disabled="updatingProfile"
+                                                class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50">
+                                            <span v-text="updatingProfile ? 'Saving...' : 'Save Changes'"></span>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <!-- Resume Upload -->
+                            <div class="bg-white rounded-lg shadow-sm border p-6">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-4">Resume</h3>
+                                <div v-if="studentProfile.resumeUrl" class="mb-4">
+                                    <p class="text-sm text-gray-600 mb-2">Current Resume:</p>
+                                    <a :href="studentProfile.resumeUrl" target="_blank" 
+                                           class="text-blue-600 hover:text-blue-800 text-sm">
+                                        <i class="fas fa-file-pdf mr-2"></i>View Resume
+                                    </a>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Upload New Resume</label>
+                                    <input @change="handleResumeUpload" type="file" accept=".pdf,.doc,.docx"
+                                           class="w-full px-3 py-2 border rounded-lg">
+                                </div>
+                                <button @click="uploadResume" :disabled="uploadingResume"
+                                        class="w-full mt-4 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50">
+                                    <span v-text="uploadingResume ? 'Uploading...' : 'Upload Resume'"></span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- Notification Container -->
+        <div id="notificationContainer"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.2.31/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@0.26.1/dist/axios.min.js"></script>
+    <script>
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    sidebarCollapsed: false,
+                    showProfileDropdown: false,
+                    currentView: 'dashboard',
+                    currentRoute: 'dashboard',
+                    searchQuery: '',
+                    notifications: [],
+                    updatingProfile: false,
+                    uploadingResume: false,
+                    newSkill: '',
+                    currentStatusFilter: 'all',
+                    showJobDetailModal: false,
+                    currentJobDetail: null,
+                    relatedJobs: [],
+                    resumeFile: null,
+                    currentNotificationFilter: 'all',
+                    
+                    jobFilters: {
+                        location: '',
+                        type: '',
+                        salary: '',
+                        company: '',
+                        experienceLevel: ''
+                    },
+                    
+                    currentApplication: null,
+                    showTimelineModal: false,
+                    timelineStages: [],
+                    profileCompletion: 0,
+                    
+                    allJobs: [
+                        {
+                            id: 1,
+                            title: 'Frontend Developer',
+                            company: 'TechCorp',
+                            location: 'Bangalore',
+                            type: 'Full-time',
+                            experienceLevel: 'Mid-level',
+                            minSalary: 800000,
+                            maxSalary: 1200000,
+                            description: 'Looking for an experienced frontend developer with React and Vue.js expertise.',
+                            skills: ['React', 'Vue.js', 'JavaScript', 'CSS', 'HTML'],
+                            applied: false,
+                            postedDate: '2024-02-20'
+                        },
+                        {
+                            id: 2,
+                            title: 'Backend Developer',
+                            company: 'DataSystems',
+                            location: 'Mumbai',
+                            type: 'Full-time',
+                            experienceLevel: 'Senior',
+                            minSalary: 1000000,
+                            maxSalary: 1500000,
+                            description: 'Seeking backend developer with Python/Django experience.',
+                            skills: ['Python', 'Django', 'PostgreSQL', 'API'],
+                            applied: false,
+                            postedDate: '2024-02-19'
+                        },
+                        {
+                            id: 3,
+                            title: 'Full Stack Developer',
+                            company: 'WebSolutions',
+                            location: 'Hyderabad',
+                            type: 'Full-time',
+                            experienceLevel: 'Mid-level',
+                            minSalary: 1200000,
+                            maxSalary: 1800000,
+                            description: 'Full stack developer needed for web application development.',
+                            skills: ['React', 'Node.js', 'MongoDB', 'Express'],
+                            applied: false,
+                            postedDate: '2024-02-18'
+                        },
+                        {
+                            id: 4,
+                            title: 'UI/UX Designer',
+                            company: 'TechCorp',
+                            location: 'Delhi',
+                            type: 'Full-time',
+                            experienceLevel: 'Entry-level',
+                            minSalary: 600000,
+                            maxSalary: 1000000,
+                            description: 'Creative UI/UX designer with modern design skills.',
+                            skills: ['Figma', 'Adobe XD', 'Sketch', 'Prototyping'],
+                            applied: false,
+                            postedDate: '2024-02-17'
+                        },
+                        {
+                            id: 5,
+                            title: 'Frontend Intern',
+                            company: 'StartUpHub',
+                            location: 'Bangalore',
+                            type: 'Internship',
+                            experienceLevel: 'Entry-level',
+                            minSalary: 10000,
+                            maxSalary: 15000,
+                            salaryType: 'monthly',
+                            description: 'Learn and grow with our frontend team.',
+                            skills: ['HTML', 'CSS', 'JavaScript', 'React'],
+                            applied: false,
+                            postedDate: '2024-02-16'
+                        },
+                        {
+                            id: 6,
+                            title: 'Part-time Developer',
+                            company: 'FreelanceTech',
+                            location: 'Remote',
+                            type: 'Part-time',
+                            experienceLevel: 'Mid-level',
+                            minSalary: 500000,
+                            maxSalary: 800000,
+                            description: 'Part-time developer for ongoing projects.',
+                            skills: ['JavaScript', 'React', 'Node.js'],
+                            applied: false,
+                            postedDate: '2024-02-15'
+                        }
+                    ],
+                    
+                    applications: [],
+                    recentApplications: [],
+                    recentNotifications: [],
+                    
+                    recommendedJobs: [
+                        {
+                            id: 5,
+                            title: 'React Developer',
+                            company: 'TechCorp',
+                            location: 'Bangalore',
+                            type: 'Full-time',
+                            salary: '10-14 LPA',
+                            description: 'React developer position with modern tech stack.',
+                            matchPercentage: 85,
+                            missingSkills: ['GraphQL', 'TypeScript'],
+                            applied: false
+                        },
+                        {
+                            id: 6,
+                            title: 'Python Developer',
+                            company: 'DataSystems',
+                            location: 'Mumbai',
+                            type: 'Full-time',
+                            salary: '12-16 LPA',
+                            description: 'Python developer for data processing applications.',
+                            matchPercentage: 78,
+                            missingSkills: ['Django', 'PostgreSQL'],
+                            applied: false
+                        }
+                    ],
+                    
+                    statusFilters: [
+                        { label: 'All', value: 'all' },
+                        { label: 'Applied', value: 'Applied' },
+                        { label: 'Shortlisted', value: 'Shortlisted' },
+                        { label: 'Rejected', value: 'Rejected' },
+                        { label: 'Selected', value: 'Selected' }
+                    ],
+                    
+                    upcomingInterviews: [
+                        {
+                            id: 1,
+                            company: 'TechCorp',
+                            position: 'Frontend Developer',
+                            date: '2024-02-28',
+                            time: '10:00 AM',
+                            type: 'Video Call',
+                            selectedSlot: null,
+                            slots: [
+                                { time: '9:00 AM', available: true },
+                                { time: '10:00 AM', available: true },
+                                { time: '11:00 AM', available: false },
+                                { time: '2:00 PM', available: true }
+                            ]
+                        },
+                        {
+                            id: 2,
+                            company: 'DataSystems',
+                            position: 'Backend Developer',
+                            date: '2024-03-01',
+                            time: '2:00 PM',
+                            type: 'Technical Round',
+                            selectedSlot: null,
+                            slots: [
+                                { time: '1:00 PM', available: true },
+                                { time: '2:00 PM', available: true },
+                                { time: '3:00 PM', available: true }
+                            ]
+                        }
+                    ],
+                    
+                    pastInterviews: [
+                        {
+                            id: 3,
+                            company: 'WebSolutions',
+                            position: 'Full Stack Developer',
+                            date: '2024-01-20',
+                            status: 'Completed'
+                        },
+                        {
+                            id: 4,
+                            company: 'TechCorp',
+                            position: 'UI/UX Designer',
+                            date: '2024-01-15',
+                            status: 'Cancelled'
+                        }
+                    ],
+                    
+                    notifications: [
+                        {
+                            id: 1,
+                            type: 'application_status',
+                            title: 'Application Status Updated',
+                            message: 'Your application for Frontend Developer at TechCorp has been shortlisted.',
+                            time: '2 hours ago',
+                            read: false
+                        },
+                        {
+                            id: 2,
+                            type: 'interview',
+                            title: 'Interview Scheduled',
+                            message: 'You have an interview scheduled with DataSystems on Feb 28, 2024.',
+                            time: '1 day ago',
+                            read: false
+                        },
+                        {
+                            id: 3,
+                            type: 'new_job',
+                            title: 'New Job Matching Your Skills',
+                            message: 'A new React Developer position at TechCorp matches your skills.',
+                            time: '2 days ago',
+                            read: true
+                        },
+                        {
+                            id: 4,
+                            type: 'application_status',
+                            title: 'Application Received',
+                            message: 'Your application for Backend Developer at DataSystems has been received.',
+                            time: '3 days ago',
+                            read: true
+                        }
+                    ],
+                    
+                    notificationFilters: [
+                        { label: 'All', value: 'all' },
+                        { label: 'Unread', value: 'unread' },
+                        { label: 'Applications', value: 'application_status' },
+                        { label: 'Interviews', value: 'interview' },
+                        { label: 'Jobs', value: 'new_job' }
+                    ],
+                    
+                    sortBy: 'recent',
+                    
+                    studentProfile: {
+                        name: 'Student Name',
+                        email: 'student@example.com',
+                        resumeUrl: null
+                    },
+                    
+                    profileForm: {
+                        firstName: '',
+                        lastName: '',
+                        email: '',
+                        phone: '',
+                        branch: '',
+                        graduationYear: '',
+                        cgpa: '',
+                        skills: []
+                    },
+                    
+                    navigationItems: [
+                        { label: 'Dashboard', action: 'dashboard', icon: 'fas fa-tachometer-alt' },
+                        { label: 'My Profile', action: 'profile', icon: 'fas fa-user' },
+                        { label: 'Browse Jobs', action: 'browse_jobs', icon: 'fas fa-briefcase' },
+                        { label: 'Applied Jobs', action: 'applied_jobs', icon: 'fas fa-file-alt' },
+                        { label: 'Recommended Jobs', action: 'recommended_jobs', icon: 'fas fa-star' },
+                        { label: 'Interviews', action: 'interviews', icon: 'fas fa-calendar-alt' },
+                        { label: 'Notifications', action: 'notifications', icon: 'fas fa-bell' },
+                        { label: 'Log Out', action: 'logout', icon: 'fas fa-sign-out-alt' }
+                    ],
+                    
+                    summaryCards: [
+                        { label: 'Total Jobs Available', value: '0', description: 'Active job postings', action: 'browse_jobs', icon: 'fas fa-briefcase', bgColor: 'bg-blue-500', textColor: 'text-blue-600' },
+                        { label: 'Jobs Applied', value: '0', description: 'Applications submitted', action: 'applied_jobs', icon: 'fas fa-paper-plane', bgColor: 'bg-green-500', textColor: 'text-green-600' },
+                        { label: 'Shortlisted', value: '0', description: 'Under review', action: 'shortlisted', icon: 'fas fa-star', bgColor: 'bg-yellow-500', textColor: 'text-yellow-600' },
+                        { label: 'Upcoming Interviews', value: '0', description: 'Scheduled interviews', action: 'interviews', icon: 'fas fa-calendar-alt', bgColor: 'bg-purple-500', textColor: 'text-purple-600' }
+                    ],
+                    
+                    applicationStats: [
+                        { label: 'Applied', value: '12', percentage: 75, color: 'bg-blue-500' },
+                        { label: 'Shortlisted', value: '3', percentage: 25, color: 'bg-yellow-500' },
+                        { label: 'Rejected', value: '5', percentage: 42, color: 'bg-red-500' },
+                        { label: 'Selected', value: '2', percentage: 17, color: 'bg-green-500' }
+                    ],
+                    
+                    summaryItems: [
+                        { label: 'Placement Drives', value: '12', action: 'browse_jobs' },
+                        { label: 'Profile Views', value: '45', action: 'profile' }
+                    ],
+                    
+                    weakestTopics: [
+                        { rank: 1, topic_name: 'Data Structures', percentage: 65 },
+                        { rank: 2, topic_name: 'System Design', percentage: 58 },
+                        { rank: 3, topic_name: 'Problem Solving', percentage: 72 }
+                    ],
+                    
+                    strongestTopics: [
+                        { rank: 1, topic_name: 'Web Development', percentage: 92 },
+                        { rank: 2, topic_name: 'Database Management', percentage: 88 },
+                        { rank: 3, topic_name: 'Communication Skills', percentage: 95 }
+                    ]
+                }
+            },
+            
+            mounted() {
+                this.checkAuth();
+                this.loadDashboardData();
+                this.initializeCharts();
+            },
+            
+            computed: {
+                filteredJobs() {
+                    let filtered = this.allJobs.filter(job => {
+                        // Apply filters
+                        const locationMatch = !this.jobFilters.location || job.location === this.jobFilters.location;
+                        const typeMatch = !this.jobFilters.type || job.type === this.jobFilters.type;
+                        const companyMatch = !this.jobFilters.company || job.company === this.jobFilters.company;
+                        const experienceMatch = !this.jobFilters.experienceLevel || job.experienceLevel === this.jobFilters.experienceLevel;
+                        
+                        // Salary filter
+                        let salaryMatch = true;
+                        if (this.jobFilters.salary) {
+                            const avgSalary = (job.minSalary + job.maxSalary) / 2;
+                            const avgLakhs = avgSalary / 100000;
+                            
+                            if (this.jobFilters.salary === '0-5') salaryMatch = avgLakhs <= 5;
+                            else if (this.jobFilters.salary === '5-10') salaryMatch = avgLakhs > 5 && avgLakhs <= 10;
+                            else if (this.jobFilters.salary === '10-15') salaryMatch = avgLakhs > 10 && avgLakhs <= 15;
+                            else if (this.jobFilters.salary === '15+') salaryMatch = avgLakhs > 15;
+                        }
+                        
+                        return locationMatch && typeMatch && companyMatch && experienceMatch && salaryMatch;
+                    });
+                    
+                    // Apply search filter
+                    if (this.searchQuery) {
+                        const query = this.searchQuery.toLowerCase();
+                        filtered = filtered.filter(job => {
+                            // Search in title
+                            if (job.title.toLowerCase().includes(query)) return true;
+                            // Search in company
+                            if (job.company.toLowerCase().includes(query)) return true;
+                            // Search in location
+                            if (job.location.toLowerCase().includes(query)) return true;
+                            // Search in skills
+                            if (job.skills.some(skill => skill.toLowerCase().includes(query))) return true;
+                            return false;
+                        });
+                    }
+                    
+                    // Apply sorting
+                    if (this.sortBy === 'salary-high') {
+                        filtered.sort((a, b) => b.maxSalary - a.maxSalary);
+                    } else if (this.sortBy === 'salary-low') {
+                        filtered.sort((a, b) => a.minSalary - b.minSalary);
+                    } else if (this.sortBy === 'recent') {
+                        filtered.sort((a, b) => new Date(b.postedDate) - new Date(a.postedDate));
+                    }
+                    
+                    return filtered;
+                },
+                
+                filteredApplications() {
+                    if (this.currentStatusFilter === 'all') {
+                        return this.applications;
+                    }
+                    return this.applications.filter(app => app.status === this.currentStatusFilter);
+                },
+                
+                filteredNotifications() {
+                    if (this.currentNotificationFilter === 'all') {
+                        return this.notifications;
+                    } else if (this.currentNotificationFilter === 'unread') {
+                        return this.notifications.filter(n => !n.read);
+                    } else {
+                        return this.notifications.filter(n => n.type === this.currentNotificationFilter);
+                    }
+                }
+            },
+            
+            methods: {
+                checkAuth() {
+                    const token = localStorage.getItem('accessToken');
+                    if (!token) {
+                        window.location.href = '/';
+                    } else {
+                        this.loadStudentData();
+                    }
+                },
+                
+                async loadStudentData() {
+                    try {
+                        const response = await axios.get('/api/student/profile', {
+                            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('accessToken') }
+                        });
+                        this.studentProfile = response.data;
+                        this.studentProfile.name = (response.data.first_name || '') + ' ' + (response.data.last_name || '');
+                        this.profileForm = {
+                            firstName: response.data.first_name || '',
+                            lastName: response.data.last_name || '',
+                            email: response.data.email || '',
+                            phone: response.data.phone || '',
+                            branch: response.data.branch || '',
+                            graduationYear: response.data.year || '',
+                            cgpa: response.data.cgpa || '',
+                            skills: response.data.skills || []
+                        };
+                    } catch (error) {
+                        console.error('Failed to load student data:', error);
+                        this.showNotification('Failed to load profile data', 'error');
+                    }
+                },
+                
+                toggleSidebar() {
+                    this.sidebarCollapsed = !this.sidebarCollapsed;
+                },
+                
+                toggleProfileDropdown() {
+                    this.showProfileDropdown = !this.showProfileDropdown;
+                },
+                
+                navigateTo(action) {
+                    this.currentView = action;
+                    this.showProfileDropdown = false;
+                    
+                    if (action === 'applied_jobs') {
+                        this.loadApplications();
+                    }
+                    
+                    if (action === 'logout') {
+                        this.logout();
+                    }
+                },
+                
+                logout() {
+                    localStorage.removeItem('accessToken');
+                    window.location.href = '/';
+                },
+                
+                searchJobs() {
+                    console.log('Searching for:', this.searchQuery);
+                },
+                
+                viewNotifications() {
+                    this.navigateTo('notifications');
+                },
+                
+                viewProfile() {
+                    this.navigateTo('profile');
+                },
+                
+                viewSettings() {
+                    this.showNotification('Settings feature coming soon!', 'info');
+                },
+                
+                async updateProfile() {
+                    this.updatingProfile = true;
+                    try {
+                        const updateData = {
+                            first_name: this.profileForm.firstName,
+                            last_name: this.profileForm.lastName,
+                            phone: this.profileForm.phone,
+                            branch: this.profileForm.branch,
+                            year: this.profileForm.graduationYear,
+                            cgpa: this.profileForm.cgpa,
+                            skills: this.profileForm.skills
+                        };
+                        
+                        const response = await axios.put('/api/student/profile', updateData, {
+                            headers: { 
+                                'Authorization': 'Bearer ' + localStorage.getItem('accessToken'),
+                                'Content-Type': 'application/json'
+                            }
+                        });
+                        
+                        this.showNotification('Profile updated successfully!', 'success');
+                        this.loadStudentData();
+                    } catch (error) {
+                        console.error('Profile update error:', error);
+                        const errorMessage = error.response?.data?.error || 'Failed to update profile';
+                        this.showNotification(errorMessage, 'error');
+                    } finally {
+                        this.updatingProfile = false;
+                    }
+                },
+                
+                cancelEdit() {
+                    this.loadStudentData();
+                },
+                
+                addSkill() {
+                    if (this.newSkill.trim()) {
+                        this.profileForm.skills.push(this.newSkill.trim());
+                        this.newSkill = '';
+                    }
+                },
+                
+                removeSkill(skill) {
+                    const index = this.profileForm.skills.indexOf(skill);
+                    if (index > -1) {
+                        this.profileForm.skills.splice(index, 1);
+                    }
+                },
+                
+                handleResumeUpload(event) {
+                    this.resumeFile = event.target.files[0];
+                },
+                
+                async uploadResume() {
+                    if (!this.resumeFile) {
+                        this.showNotification('Please select a resume file', 'error');
+                        return;
+                    }
+                    
+                    this.uploadingResume = true;
+                    try {
+                        const formData = new FormData();
+                        formData.append('file', this.resumeFile);
+                        
+                        const response = await axios.post('/api/student/resume', formData, {
+                            headers: { 
+                                'Authorization': 'Bearer ' + localStorage.getItem('accessToken'),
+                                'Content-Type': 'multipart/form-data'
+                            }
+                        });
+                        
+                        this.showNotification('Resume uploaded successfully!', 'success');
+                        this.loadStudentData();
+                        
+                        // Reset file input
+                        const fileInput = document.querySelector('input[type="file"]');
+                        if (fileInput) {
+                            fileInput.value = '';
+                        }
+                        this.resumeFile = null;
+                    } catch (error) {
+                        console.error('Resume upload error:', error);
+                        const errorMessage = error.response?.data?.error || 'Failed to upload resume';
+                        this.showNotification(errorMessage, 'error');
+                    } finally {
+                        this.uploadingResume = false;
+                    }
+                },
+                
+                showNotification(message, type = 'success') {
+                    const container = document.getElementById('notificationContainer');
+                    const notification = document.createElement('div');
+                    
+                    const bgColor = type === 'success' ? 'bg-green-500' : 
+                                   type === 'error' ? 'bg-red-500' : 
+                                   type === 'warning' ? 'bg-yellow-500' : 'bg-blue-500';
+                    
+                    notification.className = `fixed top-20 right-4 z-50 p-4 rounded-lg shadow-lg text-white ${bgColor} notification-enter`;
+                    notification.innerHTML = `
+                        <div class="flex items-center">
+                            <i class="fas ${type === 'success' ? 'fa-check-circle' : 
+                                          type === 'error' ? 'fa-exclamation-circle' : 
+                                          type === 'warning' ? 'fa-exclamation-triangle' : 
+                                          'fa-info-circle'} mr-3"></i>
+                            <span>${message}</span>
+                        </div>
+                    `;
+                    
+                    container.appendChild(notification);
+                    
+                    setTimeout(() => {
+                        notification.remove();
+                    }, 3000);
+                },
+                
+                initializeCharts() {
+                    const ctx = document.getElementById('activitiesChart');
+                    if (ctx) {
+                        new Chart(ctx.getContext('2d'), {
+                            type: 'bar',
+                            data: {
+                                labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                                datasets: [{
+                                    label: 'Applications',
+                                    data: [3, 5, 2, 8, 4, 6, 3],
+                                    backgroundColor: '#3B82F6',
+                                    borderRadius: 4
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        display: false
+                                    }
+                                },
+                                scales: {
+                                    y: {
+                                        beginAtZero: true
+                                    }
+                                }
+                            }
+                        });
+                    }
+                },
+                
+                // Dashboard functionality
+                async loadApplications() {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        if (!token) return;
+                        
+                        const response = await axios.get('/api/student/applications', {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        this.applications = response.data.applications.map(app => {
+                            const drive = app.placement_drive || {};
+                            const company = drive.company || {};
+                            
+                            return {
+                                id: app.id,
+                                jobTitle: drive.job_title || 'Unknown Position',
+                                company: company.name || 'Unknown Company',
+                                description: drive.job_description || '',
+                                status: app.status || 'Applied',
+                                appliedDate: app.application_date ? new Date(app.application_date).toLocaleDateString() : new Date().toLocaleDateString()
+                            };
+                        });
+                        
+                    } catch (error) {
+                        console.error('Load applications error:', error);
+                        this.showNotification('Failed to load applications', 'error');
+                    }
+                },
+                
+                async loadDashboardData() {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        if (!token) return;
+                        
+                        // Fetch dashboard statistics
+                        const response = await axios.get('/api/student/dashboard', {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        // Update summary cards with real data
+                        this.summaryCards[0].value = response.data.appliedCount.toString();
+                        this.summaryCards[1].value = response.data.shortlistedCount.toString();
+                        this.summaryCards[2].value = response.data.rejectedCount.toString();
+                        this.summaryCards[3].value = response.data.upcomingInterviews.toString();
+                        
+                        // Update application stats
+                        this.applicationStats[0].value = response.data.appliedCount.toString();
+                        this.applicationStats[0].percentage = response.data.appliedPercentage;
+                        this.applicationStats[1].value = response.data.shortlistedCount.toString();
+                        this.applicationStats[1].percentage = response.data.shortlistedPercentage;
+                        this.applicationStats[2].value = response.data.rejectedCount.toString();
+                        this.applicationStats[2].percentage = response.data.rejectedPercentage;
+                        this.applicationStats[3].value = response.data.selectedCount.toString();
+                        this.applicationStats[3].percentage = response.data.selectedPercentage;
+                        
+                        // Load recent applications
+                        this.recentApplications = response.data.recentApplications.slice(0, 5);
+                        
+                        // Load recent notifications
+                        this.recentNotifications = response.data.recentNotifications.slice(0, 5);
+                        
+                        // Calculate profile completion
+                        this.calculateProfileCompletion(response.data.profile);
+                        
+                    } catch (error) {
+                        console.error('Dashboard data error:', error);
+                        this.showNotification('Failed to load dashboard data', 'error');
+                    }
+                },
+                
+                calculateProfileCompletion(profile) {
+                    let completion = 0;
+                    const checks = [
+                        { condition: profile.resumeUrl, weight: 25 },
+                        { condition: profile.skills && profile.skills.length > 0, weight: 25 },
+                        { condition: profile.cgpa && profile.cgpa > 0, weight: 20 },
+                        { condition: profile.projects && profile.projects.length > 0, weight: 15 },
+                        { condition: profile.phone && profile.email, weight: 15 }
+                    ];
+                    
+                    checks.forEach(check => {
+                        if (check.condition) completion += check.weight;
+                    });
+                    
+                    this.profileCompletion = completion;
+                },
+                
+                viewApplicationTimeline(application) {
+                    this.currentApplication = application;
+                    this.generateTimelineStages(application);
+                    this.showTimelineModal = true;
+                },
+                
+                closeTimelineModal() {
+                    this.showTimelineModal = false;
+                    this.currentApplication = null;
+                    this.timelineStages = [];
+                },
+                
+                generateTimelineStages(application) {
+                    this.timelineStages = [
+                        {
+                            name: 'Applied',
+                            description: 'Application submitted successfully',
+                            completed: true,
+                            date: application.applied_at || application.appliedDate
+                        },
+                        {
+                            name: 'Shortlisted',
+                            description: 'Application shortlisted by company',
+                            completed: !!application.shortlisted_at,
+                            date: application.shortlisted_at
+                        },
+                        {
+                            name: 'Interview Scheduled',
+                            description: 'Interview scheduled with company',
+                            completed: !!application.interview_scheduled_at,
+                            date: application.interview_scheduled_at
+                        },
+                        {
+                            name: application.selected_at ? 'Selected' : 'Rejected',
+                            description: application.selected_at ? 'Congratulations! You have been selected' : 'Application was not successful',
+                            completed: !!(application.selected_at || application.rejected_at),
+                            date: application.selected_at || application.rejected_at
+                        }
+                    ];
+                },
+                
+                async withdrawApplication(application) {
+                    if (!confirm('Are you sure you want to withdraw this application?')) return;
+                    
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        await axios.delete(`/api/student/applications/${application.id}`, {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        // Remove from recent applications
+                        const index = this.recentApplications.findIndex(app => app.id === application.id);
+                        if (index > -1) {
+                            this.recentApplications.splice(index, 1);
+                        }
+                        
+                        // Update application stats
+                        const appliedCard = this.summaryCards.find(card => card.label === 'Jobs Applied');
+                        if (appliedCard) {
+                            appliedCard.value = (parseInt(appliedCard.value) - 1).toString();
+                        }
+                        
+                        this.showNotification('Application withdrawn successfully', 'success');
+                        this.closeTimelineModal();
+                        
+                    } catch (error) {
+                        console.error('Withdraw error:', error);
+                        this.showNotification('Failed to withdraw application', 'error');
+                    }
+                },
+                
+                formatDateTime(dateString) {
+                    if (!dateString) return 'Not available';
+                    const date = new Date(dateString);
+                    return date.toLocaleString('en-IN', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric', 
+                        hour: '2-digit', 
+                        minute: '2-digit' 
+                    });
+                },
+                searchJobs() {
+                    // This is reactive due to computed property
+                },
+                
+                filterJobs() {
+                    // This is reactive due to computed property
+                },
+                
+                clearFilters() {
+                    this.jobFilters = {
+                        location: '',
+                        type: '',
+                        salary: '',
+                        company: '',
+                        experienceLevel: ''
+                    };
+                },
+                
+                sortJobs() {
+                    // This is reactive due to computed property
+                },
+                
+                formatSalary(job) {
+                    if (job.salaryType === 'monthly') {
+                        return `₹${job.minSalary.toLocaleString('en-IN')}/month`;
+                    }
+                    
+                    const minLakhs = Math.floor(job.minSalary / 100000);
+                    const maxLakhs = Math.floor(job.maxSalary / 100000);
+                    
+                    if (minLakhs === maxLakhs) {
+                        return `₹${minLakhs} LPA`;
+                    }
+                    
+                    return `₹${minLakhs} - ₹${maxLakhs} LPA`;
+                },
+                
+                formatDate(dateString) {
+                    const date = new Date(dateString);
+                    const now = new Date();
+                    const diffTime = Math.abs(now - date);
+                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                    
+                    if (diffDays === 0) return 'Today';
+                    if (diffDays === 1) return 'Yesterday';
+                    if (diffDays < 7) return `${diffDays} days ago`;
+                    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+                    return date.toLocaleDateString('en-IN', { 
+                        year: 'numeric', 
+                        month: 'short', 
+                        day: 'numeric' 
+                    });
+                },
+                
+                async applyForJob(job) {
+                    if (!job || !job.id) {
+                        this.showNotification('Invalid job selection', 'error');
+                        return;
+                    }
+                    
+                    try {
+                        const response = await axios.post(`/api/student/drives/${job.id}/apply`, {}, {
+                            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('accessToken') }
+                        });
+                        
+                        // Mark job as applied
+                        job.applied = true;
+                        this.showNotification('Application submitted successfully!', 'success');
+                        
+                        // Update applied jobs count
+                        const appliedCard = this.summaryCards.find(card => card.label === 'Jobs Applied');
+                        if (appliedCard) {
+                            appliedCard.value = (parseInt(appliedCard.value) + 1).toString();
+                        }
+                        
+                        // Reload applications list
+                        this.loadApplications();
+                        
+                    } catch (error) {
+                        console.error('Application error:', error);
+                        const errorMessage = error.response?.data?.error || 'Failed to submit application';
+                        this.showNotification(errorMessage, 'error');
+                    }
+                },
+                
+                viewJobDetails(job) {
+                    this.currentJobDetail = job;
+                    this.showJobDetailModal = true;
+                    this.findRelatedJobs(job);
+                },
+                
+                closeJobDetailModal() {
+                    this.showJobDetailModal = false;
+                    this.currentJobDetail = null;
+                    this.relatedJobs = [];
+                },
+                
+                findRelatedJobs(currentJob) {
+                    // Find related jobs based on same category, company, or similar skills
+                    this.relatedJobs = this.allJobs.filter(job => {
+                        if (job.id === currentJob.id) return false;
+                        
+                        // Same company
+                        if (job.company === currentJob.company) return true;
+                        
+                        // Same type
+                        if (job.type === currentJob.type) return true;
+                        
+                        // Similar skills (at least 2 matching skills)
+                        const commonSkills = job.skills.filter(skill => 
+                            currentJob.skills.includes(skill)
+                        );
+                        if (commonSkills.length >= 2) return true;
+                        
+                        return false;
+                    }).slice(0, 5); // Limit to 5 related jobs
+                },
+                
+                filterApplications(status) {
+                    this.currentStatusFilter = status;
+                },
+                
+                viewApplicationDetails(app) {
+                    this.showNotification(`Viewing application details for ${app.jobTitle}`, 'info');
+                },
+                
+                // Interview functionality
+                selectInterviewSlot(interview, slot) {
+                    if (slot.available) {
+                        interview.selectedSlot = slot.time;
+                    } else {
+                        this.showNotification('This time slot is not available', 'error');
+                    }
+                },
+                
+                async confirmInterview(interview) {
+                    try {
+                        await axios.post('/api/student/interviews/confirm', {
+                            interview_id: interview.id,
+                            selected_slot: interview.selectedSlot
+                        }, {
+                            headers: { 'Authorization': 'Bearer ' + localStorage.getItem('accessToken') }
+                        });
+                        
+                        this.showNotification('Interview slot confirmed successfully!', 'success');
+                        
+                        // Move to past interviews after confirmation
+                        const index = this.upcomingInterviews.findIndex(i => i.id === interview.id);
+                        if (index > -1) {
+                            const confirmedInterview = this.upcomingInterviews.splice(index, 1)[0];
+                            confirmedInterview.status = 'Confirmed';
+                            this.pastInterviews.unshift(confirmedInterview);
+                        }
+                    } catch (error) {
+                        console.error('Interview confirmation error:', error);
+                        this.showNotification('Failed to confirm interview slot', 'error');
+                    }
+                },
+                
+                rescheduleInterview(interview) {
+                    this.showNotification(`Rescheduling interview with ${interview.company}`, 'info');
+                    // Reset selected slot
+                    interview.selectedSlot = null;
+                },
+                
+                // Notification functionality
+                filterNotifications(filter) {
+                    this.currentNotificationFilter = filter;
+                },
+                
+                markNotificationAsRead(notification) {
+                    notification.read = true;
+                },
+                
+                deleteNotification(notificationId) {
+                    const index = this.notifications.findIndex(n => n.id === notificationId);
+                    if (index > -1) {
+                        this.notifications.splice(index, 1);
+                        this.showNotification('Notification deleted', 'success');
+                    }
+                }
+            }
+        }).mount('#studentApp');
+    </script>
+</body>
+</html>

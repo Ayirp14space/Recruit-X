@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+        }
+        .notification-item {
+            transition: all 0.3s ease;
+        }
+        .notification-item:hover {
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .priority-high {
+            border-left: 4px solid #ef4444;
+        }
+        .priority-medium {
+            border-left: 4px solid #f59e0b;
+        }
+        .priority-low {
+            border-left: 4px solid #10b981;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+        .target-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+        .target-all {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .target-students {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .target-companies {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+        .target-department {
+            background-color: #f3e8ff;
+            color: #6b21a8;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" v-cloak>
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-40">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-graduation-cap mr-3"></i>
+                    RecruitX
+                </h2>
+                <p class="text-indigo-200 text-sm mt-1">Admin Portal</p>
+            </div>
+            
+            <nav class="mt-8">
+                <div class="px-4">
+                    <button @click="goToDashboard()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    
+                    <button @click="goToStudentsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                    <button @click="goToCompaniesManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                    <button @click="goToJobsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                    <button @click="goToApplicationsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                    <button @click="goToAnalytics()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Analytics</span>
+                    </button>
+                    
+                    <button @click="currentView = 'notifications'" 
+                            :class="{'bg-white/20': currentView === 'notifications'}"
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                        <span v-if="unreadCount > 0" class="bg-red-500 text-white text-xs rounded-full px-2 py-1 ml-auto">
+                            [[ unreadCount ]]
+                        </span>
+                    </button>
+                    
+                    <button @click="goToSettings()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </nav>
+            
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-indigo-500">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium">Admin User</p>
+                        <p class="text-xs text-indigo-200">admin@recruitx.com</p>
+                    </div>
+                    <button @click="logout()" class="text-indigo-200 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ml-64 min-h-screen">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-6 py-4">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-4">
+                            <h1 class="text-2xl font-bold text-gray-900">Notifications</h1>
+                            <span class="text-sm text-gray-500">Manage system notifications and announcements</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <button @click="openComposeModal" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center space-x-2">
+                                <i class="fas fa-plus"></i>
+                                <span>Send Notification</span>
+                            </button>
+                            <button @click="markAllAsRead" class="bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 flex items-center space-x-2">
+                                <i class="fas fa-check-double"></i>
+                                <span>Mark All Read</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="p-6">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Total Notifications</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.total_notifications ]]</p>
+                            </div>
+                            <div class="bg-blue-100 p-3 rounded-full">
+                                <i class="fas fa-bell text-blue-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Unread</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.unread_notifications ]]</p>
+                            </div>
+                            <div class="bg-red-100 p-3 rounded-full">
+                                <i class="fas fa-envelope text-red-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Sent Today</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.sent_today ]]</p>
+                            </div>
+                            <div class="bg-green-100 p-3 rounded-full">
+                                <i class="fas fa-paper-plane text-green-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Active Campaigns</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.active_campaigns ]]</p>
+                            </div>
+                            <div class="bg-purple-100 p-3 rounded-full">
+                                <i class="fas fa-bullhorn text-purple-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters Section -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Filters</h3>
+                        <button @click="resetFilters" class="text-sm text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-redo mr-1"></i> Reset
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select v-model="filters.status" @change="filterNotifications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Status</option>
+                                <option value="unread">Unread</option>
+                                <option value="read">Read</option>
+                                <option value="sent">Sent</option>
+                                <option value="draft">Draft</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                            <select v-model="filters.priority" @change="filterNotifications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Priority</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Type</label>
+                            <select v-model="filters.type" @change="filterNotifications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Types</option>
+                                <option value="announcement">Announcement</option>
+                                <option value="reminder">Reminder</option>
+                                <option value="alert">Alert</option>
+                                <option value="update">Update</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
+                            <select v-model="filters.date_range" @change="filterNotifications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="7days">Last 7 Days</option>
+                                <option value="30days">Last 30 Days</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                            <input type="text" v-model="filters.search" @input="filterNotifications" placeholder="Search notifications..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications List -->
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold text-gray-900">Notifications</h3>
+                            <div class="text-sm text-gray-600">
+                                Showing [[ filteredNotifications.length ]] of [[ notifications.length ]] notifications
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="divide-y divide-gray-200">
+                        <div v-for="notification in paginatedNotifications" :key="notification.id" 
+                             class="notification-item p-6 hover:bg-gray-50 cursor-pointer"
+                             :class="getPriorityClass(notification.priority)"
+                             @click="viewNotification(notification)">
+                            <div class="flex items-start justify-between">
+                                <div class="flex items-start space-x-3 flex-1">
+                                    <div class="flex-shrink-0">
+                                        <div class="w-10 h-10 rounded-full flex items-center justify-center"
+                                             :class="getNotificationIconClass(notification.type)">
+                                            <i :class="getNotificationIcon(notification.type)" class="text-white"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center space-x-2 mb-1">
+                                            <h4 class="text-sm font-medium text-gray-900 truncate">
+                                                [[ notification.title ]]
+                                            </h4>
+                                            <span class="target-badge" :class="getTargetBadgeClass(notification.target)">
+                                                [[ notification.target ]]
+                                            </span>
+                                            <span class="px-2 py-1 text-xs rounded-full" :class="getPriorityBadgeClass(notification.priority)">
+                                                [[ notification.priority ]]
+                                            </span>
+                                            <span v-if="!notification.read" class="w-2 h-2 bg-blue-600 rounded-full"></span>
+                                        </div>
+                                        <p class="text-sm text-gray-600 mb-2">[[ notification.message ]]</p>
+                                        <div class="flex items-center space-x-4 text-xs text-gray-500">
+                                            <span><i class="fas fa-clock mr-1"></i>[[ formatDateTime(notification.created_at) ]]</span>
+                                            <span><i class="fas fa-users mr-1"></i>[[ notification.recipients_count ]] recipients</span>
+                                            <span><i class="fas fa-eye mr-1"></i>[[ notification.read_count ]] read</span>
+                                            <span v-if="notification.scheduled_at">
+                                                <i class="fas fa-calendar mr-1"></i>Scheduled: [[ formatDate(notification.scheduled_at) ]]
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center space-x-2 ml-4">
+                                    <button @click.stop="editNotification(notification)" 
+                                            class="text-blue-600 hover:text-blue-800">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button @click.stop="duplicateNotification(notification)" 
+                                            class="text-green-600 hover:text-green-800">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                    <button @click.stop="deleteNotification(notification)" 
+                                            class="text-red-600 hover:text-red-800">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="px-6 py-4 border-t border-gray-200">
+                        <div class="flex justify-between items-center">
+                            <div class="text-sm text-gray-700">
+                                Showing page [[ currentPage ]] of [[ totalPages ]]
+                            </div>
+                            <div class="flex space-x-2">
+                                <button @click="previousPage" :disabled="currentPage === 1" 
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Previous
+                                </button>
+                                <button v-for="page in visiblePages" :key="page" @click="goToPage(page)" 
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50"
+                                        :class="{'bg-indigo-600 text-white': page === currentPage}">
+                                    [[ page ]]
+                                </button>
+                                <button @click="nextPage" :disabled="currentPage === totalPages" 
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compose Notification Modal -->
+            <div v-if="showComposeModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 shadow-lg rounded-md bg-white">
+                    <div class="mt-3">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">
+                            <span v-if="editingNotification">Edit Notification</span>
+                            <span v-else>Compose New Notification</span>
+                        </h3>
+                        
+                        <form @submit.prevent="saveNotification">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Title *</label>
+                                    <input type="text" v-model="notificationForm.title" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Type *</label>
+                                    <select v-model="notificationForm.type" required
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="">Select Type</option>
+                                        <option value="announcement">Announcement</option>
+                                        <option value="reminder">Reminder</option>
+                                        <option value="alert">Alert</option>
+                                        <option value="update">Update</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Priority *</label>
+                                    <select v-model="notificationForm.priority" required
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="">Select Priority</option>
+                                        <option value="High">High</option>
+                                        <option value="Medium">Medium</option>
+                                        <option value="Low">Low</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Target Audience *</label>
+                                    <select v-model="notificationForm.target" required
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="">Select Target</option>
+                                        <option value="All">All Users</option>
+                                        <option value="Students">All Students</option>
+                                        <option value="Companies">All Companies</option>
+                                        <option value="Department">Specific Department</option>
+                                        <option value="Custom">Custom Selection</option>
+                                    </select>
+                                </div>
+                                <div v-if="notificationForm.target === 'Department'">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Department *</label>
+                                    <select v-model="notificationForm.department" required
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="">Select Department</option>
+                                        <option value="Computer Science">Computer Science</option>
+                                        <option value="Information Technology">Information Technology</option>
+                                        <option value="Electronics">Electronics</option>
+                                        <option value="Mechanical">Mechanical</option>
+                                        <option value="Civil">Civil</option>
+                                    </select>
+                                </div>
+                                <div v-if="notificationForm.target === 'Custom'">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Custom Recipients</label>
+                                    <textarea v-model="notificationForm.custom_recipients" rows="2"
+                                              placeholder="Enter email addresses, comma-separated"
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Schedule</label>
+                                    <select v-model="notificationForm.schedule_type"
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="now">Send Now</option>
+                                        <option value="scheduled">Schedule for Later</option>
+                                    </select>
+                                </div>
+                                <div v-if="notificationForm.schedule_type === 'scheduled'">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Schedule Date & Time *</label>
+                                    <input type="datetime-local" v-model="notificationForm.scheduled_at" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Title *</label>
+                                <input type="text" v-model="notificationForm.title" required
+                                       placeholder="Enter notification title..."
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                            
+                            <div class="mt-6">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Message *</label>
+                                <textarea v-model="notificationForm.message" rows="4" required
+                                          placeholder="Enter your notification message..."
+                                          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Attachments (Optional)</label>
+                                <div class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center">
+                                    <i class="fas fa-cloud-upload-alt text-gray-400 text-2xl mb-2"></i>
+                                    <p class="text-sm text-gray-600">Drop files here or click to upload</p>
+                                    <input type="file" multiple class="hidden" @change="handleFileUpload">
+                                    <button type="button" @click="$refs.fileInput.click()" 
+                                            class="mt-2 bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200">
+                                        Choose Files
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6 flex justify-end space-x-3">
+                                <button type="button" @click="closeComposeModal"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                    Cancel
+                                </button>
+                                <button type="button" @click="saveAsDraft"
+                                        class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700">
+                                    Save as Draft
+                                </button>
+                                <button type="submit"
+                                        class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                                    <span v-if="editingNotification">Update</span>
+                                    <span v-else>Send</span> Notification
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notification Details Modal -->
+            <div v-if="showDetailsModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 shadow-lg rounded-md bg-white">
+                    <div class="mt-3">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Notification Details</h3>
+                        
+                        <div class="space-y-4">
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h4 class="font-semibold text-gray-900">[[ selectedNotification.title ]]</h4>
+                                    <div class="flex items-center space-x-2">
+                                        <span class="target-badge" :class="getTargetBadgeClass(selectedNotification.target)">
+                                            [[ selectedNotification.target ]]
+                                        </span>
+                                        <span class="px-2 py-1 text-xs rounded-full" :class="getPriorityBadgeClass(selectedNotification.priority)">
+                                            [[ selectedNotification.priority ]]
+                                        </span>
+                                    </div>
+                                </div>
+                                <p class="text-gray-700">[[ selectedNotification.message ]]</p>
+                            </div>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h5 class="font-medium text-gray-900 mb-2">Delivery Statistics</h5>
+                                    <div class="space-y-2">
+                                        <div class="flex justify-between">
+                                            <span class="text-sm text-gray-600">Total Recipients:</span>
+                                            <span class="text-sm font-medium">[[ selectedNotification.recipients_count ]]</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-sm text-gray-600">Delivered:</span>
+                                            <span class="text-sm font-medium">[[ selectedNotification.delivered_count ]]</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-sm text-gray-600">Read:</span>
+                                            <span class="text-sm font-medium">[[ selectedNotification.read_count ]]</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-sm text-gray-600">Failed:</span>
+                                            <span class="text-sm font-medium">[[ selectedNotification.failed_count ]]</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-gray-50 p-4 rounded-lg">
+                                    <h5 class="font-medium text-gray-900 mb-2">Timeline</h5>
+                                    <div class="space-y-2">
+                                        <div class="flex justify-between">
+                                            <span class="text-sm text-gray-600">Created:</span>
+                                            <span class="text-sm font-medium">[[ formatDateTime(selectedNotification.created_at) ]]</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-sm text-gray-600">Sent:</span>
+                                            <span class="text-sm font-medium">[[ formatDateTime(selectedNotification.sent_at) ]]</span>
+                                        </div>
+                                        <div class="flex justify-between">
+                                            <span class="text-sm text-gray-600">Status:</span>
+                                            <span class="text-sm font-medium">[[ selectedNotification.status ]]</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Recipients List -->
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h5 class="font-medium text-gray-900 mb-2">Recent Recipients</h5>
+                                <div class="space-y-2 max-h-48 overflow-y-auto">
+                                    <div v-for="recipient in selectedNotification.recent_recipients" :key="recipient.id"
+                                         class="flex items-center justify-between p-2 bg-white rounded">
+                                        <div class="flex items-center space-x-2">
+                                            <div class="w-8 h-8 bg-indigo-100 rounded-full flex items-center justify-center">
+                                                <span class="text-xs font-medium text-indigo-600">
+                                                    [[ recipient.name.charAt(0) ]]
+                                                </span>
+                                            </div>
+                                            <div>
+                                                <p class="text-sm font-medium text-gray-900">[[ recipient.name ]]</p>
+                                                <p class="text-xs text-gray-500">[[ recipient.email ]]</p>
+                                            </div>
+                                        </div>
+                                        <span class="px-2 py-1 text-xs rounded-full"
+                                              :class="recipient.read ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'">
+                                            [[ recipient.read ? 'Read' : 'Unread' ]]
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex justify-end space-x-3">
+                            <button @click="closeDetailsModal" 
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                Close
+                            </button>
+                            <button @click="resendNotification" 
+                                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                                Resend
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+            new Vue({
+                el: '#app',
+                delimiters: ['[[', ']]'],
+                data: {
+                    // Summary Cards
+                    summaryCards: {
+                        total_notifications: 156,
+                        unread_notifications: 23,
+                        sent_today: 12,
+                        active_campaigns: 5
+                    },
+                    
+                    // Filters
+                    filters: {
+                        status: '',
+                        priority: '',
+                        type: '',
+                        date_range: '',
+                        search: ''
+                    },
+                    
+                    // Pagination
+                    currentPage: 1,
+                    itemsPerPage: 10,
+                    
+                    // Modals
+                    showComposeModal: false,
+                    showDetailsModal: false,
+                    editingNotification: null,
+                    selectedNotification: null,
+                    currentView: 'notifications',
+                    
+                    // Form
+                    notificationForm: {
+                        title: '',
+                        message: '',
+                        type: '',
+                        priority: '',
+                        target: '',
+                        department: '',
+                        custom_recipients: '',
+                        schedule_type: 'now',
+                        scheduled_at: ''
+                    },
+                    
+                    // Sample Data
+                    notifications: [
+                        {
+                            id: 1,
+                            title: 'Placement Drive 2024 - Registration Open',
+                            message: 'Registration for the annual placement drive 2024 is now open. All final year students are encouraged to register.',
+                            type: 'announcement',
+                            priority: 'High',
+                            target: 'Students',
+                            status: 'sent',
+                            read: false,
+                            created_at: new Date(Date.now() - 1000 * 60 * 60),
+                            sent_at: new Date(Date.now() - 1000 * 60 * 30),
+                            recipients_count: 320,
+                            delivered_count: 315,
+                            read_count: 89,
+                            failed_count: 5,
+                            recent_recipients: [
+                                { id: 1, name: 'John Doe', email: 'john@college.edu', read: true },
+                                { id: 2, name: 'Jane Smith', email: 'jane@college.edu', read: false }
+                            ]
+                        },
+                        {
+                            id: 2,
+                            title: 'System Maintenance Scheduled',
+                            message: 'The placement portal will be under maintenance on Sunday from 2 AM to 6 AM.',
+                            type: 'alert',
+                            priority: 'Medium',
+                            target: 'All',
+                            status: 'sent',
+                            read: true,
+                            created_at: new Date(Date.now() - 1000 * 60 * 60 * 2),
+                            sent_at: new Date(Date.now() - 1000 * 60 * 60 * 1.5),
+                            recipients_count: 1250,
+                            delivered_count: 1245,
+                            read_count: 890,
+                            failed_count: 5,
+                            recent_recipients: []
+                        },
+                        {
+                            id: 3,
+                            title: 'New Company Partnership',
+                            message: 'We are excited to announce our partnership with TechCorp Solutions for campus recruitment.',
+                            type: 'update',
+                            priority: 'Low',
+                            target: 'All',
+                            status: 'draft',
+                            read: false,
+                            created_at: new Date(Date.now() - 1000 * 60 * 60 * 4),
+                            scheduled_at: new Date(Date.now() + 1000 * 60 * 60 * 24),
+                            recipients_count: 0,
+                            delivered_count: 0,
+                            read_count: 0,
+                            failed_count: 0,
+                            recent_recipients: []
+                        }
+                    ]
+                },
+                computed: {
+                    filteredNotifications() {
+                        return this.notifications.filter(notification => {
+                            const matchesStatus = !this.filters.status || notification.status === this.filters.status;
+                            const matchesPriority = !this.filters.priority || notification.priority === this.filters.priority;
+                            const matchesType = !this.filters.type || notification.type === this.filters.type;
+                            const matchesSearch = !this.filters.search || 
+                                                 notification.title.toLowerCase().includes(this.filters.search.toLowerCase()) ||
+                                                 notification.message.toLowerCase().includes(this.filters.search.toLowerCase());
+                            
+                            return matchesStatus && matchesPriority && matchesType && matchesSearch;
+                        });
+                    },
+                    
+                    totalPages() {
+                        return Math.ceil(this.filteredNotifications.length / this.itemsPerPage);
+                    },
+                    
+                    paginatedNotifications() {
+                        const start = (this.currentPage - 1) * this.itemsPerPage;
+                        const end = start + this.itemsPerPage;
+                        return this.filteredNotifications.slice(start, end);
+                    },
+                    
+                    visiblePages() {
+                        const pages = [];
+                        const start = Math.max(1, this.currentPage - 2);
+                        const end = Math.min(this.totalPages, this.currentPage + 2);
+                        
+                        for (let i = start; i <= end; i++) {
+                            pages.push(i);
+                        }
+                        return pages;
+                    },
+                    
+                    unreadCount() {
+                        return this.notifications.filter(n => !n.read).length;
+                    }
+                },
+                methods: {
+                    // Navigation
+                    goToDashboard() {
+                        window.location.href = '/admin';
+                    },
+                    goToStudentsManagement() {
+                        window.location.href = '/admin/students';
+                    },
+                    goToCompaniesManagement() {
+                        window.location.href = '/admin/companies';
+                    },
+                    goToJobsManagement() {
+                        window.location.href = '/admin/jobs';
+                    },
+                    goToApplicationsManagement() {
+                        window.location.href = '/admin/applications';
+                    },
+                    goToAnalytics() {
+                        window.location.href = '/admin/analytics';
+                    },
+                    goToSettings() {
+                        window.location.href = '/admin/settings';
+                    },
+                    logout() {
+                        localStorage.removeItem('accessToken');
+                        window.location.href = '/admin/login';
+                    },
+                    
+                    // Notification Actions
+                    openComposeModal() {
+                        this.editingNotification = null;
+                        this.notificationForm = {
+                            title: '',
+                            message: '',
+                            type: '',
+                            priority: '',
+                            target: '',
+                            department: '',
+                            custom_recipients: '',
+                            schedule_type: 'now',
+                            scheduled_at: ''
+                        };
+                        this.showComposeModal = true;
+                    },
+                    
+                    editNotification(notification) {
+                        this.editingNotification = notification;
+                        this.notificationForm = { ...notification };
+                        this.showComposeModal = true;
+                    },
+                    
+                    duplicateNotification(notification) {
+                        this.editingNotification = null;
+                        this.notificationForm = { ...notification, id: null };
+                        this.showComposeModal = true;
+                    },
+                    
+                    viewNotification(notification) {
+                        this.selectedNotification = notification;
+                        notification.read = true;
+                        this.showDetailsModal = true;
+                    },
+                    
+                    async deleteNotification(notification) {
+                        if (confirm(`Are you sure you want to delete "${notification.title}"?`)) {
+                            try {
+                                const token = localStorage.getItem('accessToken');
+                                await axios.delete(`/api/admin/notifications/${notification.id}`, {
+                                    headers: { 'Authorization': `Bearer ${token}` }
+                                });
+                                
+                                this.notifications = this.notifications.filter(n => n.id !== notification.id);
+                                this.showNotification('Notification deleted successfully', 'success');
+                            } catch (error) {
+                                console.error('Error deleting notification:', error);
+                                this.showNotification('Error deleting notification', 'error');
+                            }
+                        }
+                    },
+                    
+                    async saveNotification() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            const endpoint = this.editingNotification ? 
+                                `/api/admin/notifications/${this.editingNotification.id}` : 
+                                '/api/admin/notifications';
+                            
+                            const method = this.editingNotification ? 'put' : 'post';
+                            
+                            const response = await axios[method](endpoint, this.notificationForm, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            if (this.editingNotification) {
+                                const index = this.notifications.findIndex(n => n.id === this.editingNotification.id);
+                                if (index !== -1) {
+                                    this.notifications.splice(index, 1, response.data.notification);
+                                }
+                            } else {
+                                this.notifications.unshift(response.data.notification);
+                            }
+                            
+                            this.closeComposeModal();
+                            this.showNotification('Notification saved successfully', 'success');
+                        } catch (error) {
+                            console.error('Error saving notification:', error);
+                            this.showNotification('Error saving notification', 'error');
+                        }
+                    },
+                    
+                    async saveAsDraft() {
+                        this.notificationForm.status = 'draft';
+                        await this.saveNotification();
+                    },
+                    
+                    async markAllAsRead() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.patch('/api/admin/notifications/mark-all-read', {}, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.notifications.forEach(n => n.read = true);
+                            this.showNotification('All notifications marked as read', 'success');
+                        } catch (error) {
+                            console.error('Error marking all as read:', error);
+                            this.showNotification('Error marking notifications as read', 'error');
+                        }
+                    },
+                    
+                    async resendNotification() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.post(`/api/admin/notifications/${this.selectedNotification.id}/resend`, {}, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.showNotification('Notification resent successfully', 'success');
+                        } catch (error) {
+                            console.error('Error resending notification:', error);
+                            this.showNotification('Error resending notification', 'error');
+                        }
+                    },
+                    
+                    // Utility Methods
+                    closeComposeModal() {
+                        this.showComposeModal = false;
+                        this.editingNotification = null;
+                        this.notificationForm = {
+                            title: '',
+                            message: '',
+                            type: '',
+                            priority: '',
+                            target: '',
+                            department: '',
+                            custom_recipients: '',
+                            schedule_type: 'now',
+                            scheduled_at: ''
+                        };
+                    },
+                    
+                    closeDetailsModal() {
+                        this.showDetailsModal = false;
+                        this.selectedNotification = null;
+                    },
+                    
+                    filterNotifications() {
+                        this.currentPage = 1;
+                    },
+                    
+                    resetFilters() {
+                        this.filters = {
+                            status: '',
+                            priority: '',
+                            type: '',
+                            date_range: '',
+                            search: ''
+                        };
+                        this.currentPage = 1;
+                    },
+                    
+                    previousPage() {
+                        if (this.currentPage > 1) {
+                            this.currentPage--;
+                        }
+                    },
+                    
+                    nextPage() {
+                        if (this.currentPage < this.totalPages) {
+                            this.currentPage++;
+                        }
+                    },
+                    
+                    goToPage(page) {
+                        this.currentPage = page;
+                    },
+                    
+                    // Helper Methods
+                    getPriorityClass(priority) {
+                        return `priority-${(priority || '').toLowerCase()}`;
+                    },
+                    
+                    getPriorityBadgeClass(priority) {
+                        const classes = {
+                            'High': 'bg-red-100 text-red-800',
+                            'Medium': 'bg-yellow-100 text-yellow-800',
+                            'Low': 'bg-green-100 text-green-800'
+                        };
+                        return classes[priority] || 'bg-gray-100 text-gray-800';
+                    },
+                    
+                    getTargetBadgeClass(target) {
+                        return `target-${(target || '').toLowerCase().replace(' ', '-')}`;
+                    },
+                    
+                    getNotificationIcon(type) {
+                        const icons = {
+                            'announcement': 'fas fa-bullhorn',
+                            'reminder': 'fas fa-bell',
+                            'alert': 'fas fa-exclamation-triangle',
+                            'update': 'fas fa-info-circle'
+                        };
+                        return icons[type] || 'fas fa-envelope';
+                    },
+                    
+                    getNotificationIconClass(type) {
+                        const classes = {
+                            'announcement': 'bg-blue-600',
+                            'reminder': 'bg-yellow-600',
+                            'alert': 'bg-red-600',
+                            'update': 'bg-green-600'
+                        };
+                        return classes[type] || 'bg-gray-600';
+                    },
+                    
+                    formatDate(date) {
+                        return new Date(date).toLocaleDateString();
+                    },
+                    
+                    formatDateTime(date) {
+                        return new Date(date).toLocaleString();
+                    },
+                    
+                    handleFileUpload(event) {
+                        console.log('File upload:', event.target.files);
+                    },
+                    
+                    showNotification(message, type) {
+                        console.log(`${type}: ${message}`);
+                    }
+                },
+                mounted() {
+                    console.log('Notifications page loaded');
+                }
+            });
+        </script>
+</body>
+</html>

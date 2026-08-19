@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Application Monitoring - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+        }
+        .workflow-step {
+            transition: all 0.3s ease;
+        }
+        .workflow-step:hover {
+            transform: scale(1.05);
+        }
+        .timeline-item {
+            position: relative;
+            padding-left: 40px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e5e7eb;
+        }
+        .timeline-item:last-child::before {
+            display: none;
+        }
+        .timeline-dot {
+            position: absolute;
+            left: 11px;
+            top: 8px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #6b7280;
+            border: 2px solid white;
+        }
+        .timeline-dot.active {
+            background: #10b981;
+        }
+        .timeline-dot.pending {
+            background: #f59e0b;
+        }
+        .timeline-dot.rejected {
+            background: #ef4444;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" v-cloak>
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-40">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-graduation-cap mr-3"></i>
+                    RecruitX
+                </h2>
+                <p class="text-indigo-200 text-sm mt-1">Admin Portal</p>
+            </div>
+            
+            <nav class="mt-8">
+                <div class="px-4">
+                    <button @click="goToDashboard()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    
+                    <button @click="goToStudentsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                    <button @click="goToCompaniesManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                    <button @click="goToJobsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                    <button @click="currentView = 'applications'" 
+                            :class="{'bg-white/20': currentView === 'applications'}"
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                    <button @click="goToAnalytics()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Analytics</span>
+                    </button>
+                    
+                    <button @click="goToNotifications()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                    </button>
+                    
+                    <button @click="goToSettings()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </nav>
+            
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-indigo-500">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium">Admin User</p>
+                        <p class="text-xs text-indigo-200">admin@recruitx.com</p>
+                    </div>
+                    <button @click="logout()" class="text-indigo-200 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ml-64 min-h-screen">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-6 py-4">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-4">
+                            <h1 class="text-2xl font-bold text-gray-900">Application Monitoring</h1>
+                            <span class="text-sm text-gray-500">Track and manage student applications</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="relative">
+                                <input type="text" v-model="searchQuery" @input="filterApplications" 
+                                       placeholder="Search applications..." 
+                                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                            </div>
+                            <button @click="exportCSV" 
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center space-x-2">
+                                <i class="fas fa-download"></i>
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="p-6">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Total Applications</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.total_applications ]]</p>
+                            </div>
+                            <div class="bg-blue-100 p-3 rounded-full">
+                                <i class="fas fa-file-alt text-blue-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Pending</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.pending_applications ]]</p>
+                            </div>
+                            <div class="bg-yellow-100 p-3 rounded-full">
+                                <i class="fas fa-clock text-yellow-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Under Review</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.under_review_applications ]]</p>
+                            </div>
+                            <div class="bg-purple-100 p-3 rounded-full">
+                                <i class="fas fa-eye text-purple-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Accepted</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.accepted_applications ]]</p>
+                            </div>
+                            <div class="bg-green-100 p-3 rounded-full">
+                                <i class="fas fa-check-circle text-green-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Rejected</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.rejected_applications ]]</p>
+                            </div>
+                            <div class="bg-red-100 p-3 rounded-full">
+                                <i class="fas fa-times-circle text-red-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Application Status Chart -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Application Status Overview</h3>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="h-64">
+                            <canvas ref="statusChart"></canvas>
+                        </div>
+                        <div class="h-64">
+                            <canvas ref="timelineChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters Section -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Filters</h3>
+                        <button @click="resetFilters" class="text-sm text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-redo mr-1"></i> Reset
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select v-model="filters.status" @change="filterApplications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Status</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Under Review">Under Review</option>
+                                <option value="Accepted">Accepted</option>
+                                <option value="Rejected">Rejected</option>
+                                <option value="Withdrawn">Withdrawn</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Priority</label>
+                            <select v-model="filters.priority" @change="filterApplications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Priority</option>
+                                <option value="High">High</option>
+                                <option value="Medium">Medium</option>
+                                <option value="Low">Low</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Date Range</label>
+                            <select v-model="filters.date_range" @change="filterApplications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="7days">Last 7 Days</option>
+                                <option value="30days">Last 30 Days</option>
+                                <option value="90days">Last 90 Days</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                            <select v-model="filters.department" @change="filterApplications" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Departments</option>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Information Technology">Information Technology</option>
+                                <option value="Electronics">Electronics</option>
+                                <option value="Mechanical">Mechanical</option>
+                                <option value="Civil">Civil</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                            <input type="text" v-model="filters.search_name" @input="filterApplications" placeholder="Search by name..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-semibold text-gray-900">Quick Actions</h3>
+                        <div class="flex space-x-3">
+                            <button @click="bulkStatusUpdate('Under Review')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center space-x-2">
+                                <i class="fas fa-eye"></i>
+                                <span>Bulk Review</span>
+                            </button>
+                            <button @click="bulkStatusUpdate('Accepted')" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center space-x-2">
+                                <i class="fas fa-check"></i>
+                                <span>Bulk Accept</span>
+                            </button>
+                            <button @click="bulkStatusUpdate('Rejected')" class="bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center space-x-2">
+                                <i class="fas fa-times"></i>
+                                <span>Bulk Reject</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Applications Table -->
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold text-gray-900">Applications List</h3>
+                            <div class="text-sm text-gray-600">
+                                Showing [[ filteredApplications.length ]] of [[ applications.length ]] applications
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <input type="checkbox" @change="toggleSelectAll" class="rounded">
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Job</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Applied Date</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Priority</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr v-for="application in paginatedApplications" :key="application.id" class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <input type="checkbox" v-model="selectedApplications" :value="application.id" class="rounded">
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-10 w-10">
+                                                <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                    <span class="text-sm font-medium text-indigo-600">
+                                                        [[ application.student_name.charAt(0) ]]
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900">[[ application.student_name ]]</div>
+                                                <div class="text-sm text-gray-500">[[ application.student_email ]]</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div>
+                                            <div class="text-sm font-medium text-gray-900">[[ application.job_title ]]</div>
+                                            <div class="text-sm text-gray-500">[[ application.job_type ]]</div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900">[[ application.company_name ]]</div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ formatDate(application.applied_date) ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full" :class="getStatusClass(application.status)">
+                                            [[ application.status ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full" :class="getPriorityClass(application.priority)">
+                                            [[ application.priority ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <div class="flex space-x-2">
+                                            <button @click="viewApplication(application)" class="text-indigo-600 hover:text-indigo-900">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button @click="updateStatus(application)" class="text-green-600 hover:text-green-900">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button @click="viewTimeline(application)" class="text-purple-600 hover:text-purple-900">
+                                                <i class="fas fa-history"></i>
+                                            </button>
+                                            <button @click="addNote(application)" class="text-blue-600 hover:text-blue-900">
+                                                <i class="fas fa-sticky-note"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="px-6 py-4 border-t border-gray-200">
+                        <div class="flex justify-between items-center">
+                            <div class="text-sm text-gray-700">
+                                Showing page [[ currentPage ]] of [[ totalPages ]]
+                            </div>
+                            <div class="flex space-x-2">
+                                <button @click="previousPage" :disabled="currentPage === 1" class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Previous
+                                </button>
+                                <button v-for="page in visiblePages" :key="page" @click="goToPage(page)" class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50" :class="{'bg-indigo-600 text-white': page === currentPage}">
+                                    [[ page ]]
+                                </button>
+                                <button @click="nextPage" :disabled="currentPage === totalPages" class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Details Modal -->
+            <div v-if="showApplicationModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-2/3 shadow-lg rounded-md bg-white">
+                    <div class="mt-3">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Application Details</h3>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <!-- Student Information -->
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-gray-900 mb-3">Student Information</h4>
+                                <div class="space-y-2">
+                                    <div><span class="text-sm text-gray-600">Name:</span> <span class="text-sm font-medium">[[ selectedApplication.student_name ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">Email:</span> <span class="text-sm font-medium">[[ selectedApplication.student_email ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">Phone:</span> <span class="text-sm font-medium">[[ selectedApplication.student_phone ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">Department:</span> <span class="text-sm font-medium">[[ selectedApplication.department ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">CGPA:</span> <span class="text-sm font-medium">[[ selectedApplication.cgpa ]]</span></div>
+                                </div>
+                            </div>
+                            
+                            <!-- Job Information -->
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <h4 class="font-semibold text-gray-900 mb-3">Job Information</h4>
+                                <div class="space-y-2">
+                                    <div><span class="text-sm text-gray-600">Title:</span> <span class="text-sm font-medium">[[ selectedApplication.job_title ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">Company:</span> <span class="text-sm font-medium">[[ selectedApplication.company_name ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">Type:</span> <span class="text-sm font-medium">[[ selectedApplication.job_type ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">Location:</span> <span class="text-sm font-medium">[[ selectedApplication.job_location ]]</span></div>
+                                    <div><span class="text-sm text-gray-600">Package:</span> <span class="text-sm font-medium">[[ selectedApplication.package ]]L</span></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Application Timeline -->
+                        <div class="mt-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Application Timeline</h4>
+                            <div class="space-y-3">
+                                <div v-for="event in applicationTimeline" :key="event.id" class="timeline-item">
+                                    <div class="timeline-dot" :class="getTimelineDotClass(event.type)"></div>
+                                    <div class="bg-white p-3 rounded-lg border">
+                                        <div class="flex justify-between items-start">
+                                            <div>
+                                                <p class="text-sm font-medium text-gray-900">[[ event.title ]]</p>
+                                                <p class="text-sm text-gray-600">[[ event.description ]]</p>
+                                            </div>
+                                            <span class="text-xs text-gray-500">[[ formatDate(event.timestamp) ]]</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Resume Preview -->
+                        <div class="mt-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Resume</h4>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center space-x-3">
+                                        <i class="fas fa-file-pdf text-red-600 text-2xl"></i>
+                                        <div>
+                                            <p class="text-sm font-medium text-gray-900">[[ selectedApplication.resume_file ]]</p>
+                                            <p class="text-xs text-gray-500">Uploaded: [[ formatDate(selectedApplication.resume_uploaded_date) ]]</p>
+                                        </div>
+                                    </div>
+                                    <button class="bg-blue-600 text-white px-3 py-1 rounded text-sm hover:bg-blue-700">
+                                        Download
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Status Update -->
+                        <div class="mt-6">
+                            <h4 class="font-semibold text-gray-900 mb-3">Update Status</h4>
+                            <div class="flex space-x-3">
+                                <select v-model="newStatus" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                    <option value="">Select Status</option>
+                                    <option value="Pending">Pending</option>
+                                    <option value="Under Review">Under Review</option>
+                                    <option value="Accepted">Accepted</option>
+                                    <option value="Rejected">Rejected</option>
+                                    <option value="Withdrawn">Withdrawn</option>
+                                </select>
+                                <textarea v-model="statusNote" placeholder="Add a note..." rows="2" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                                <button @click="saveStatusUpdate" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700">
+                                    Update
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex justify-end space-x-3">
+                            <button @click="closeApplicationModal" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Timeline Modal -->
+            <div v-if="showTimelineModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 shadow-lg rounded-md bg-white">
+                    <div class="mt-3">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Application Timeline - [[ selectedApplication.student_name ]]</h3>
+                        
+                        <div class="space-y-4">
+                            <div v-for="event in fullTimeline" :key="event.id" class="timeline-item">
+                                <div class="timeline-dot" :class="getTimelineDotClass(event.type)"></div>
+                                <div class="bg-white p-4 rounded-lg border">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex-1">
+                                            <p class="text-sm font-medium text-gray-900">[[ event.title ]]</p>
+                                            <p class="text-sm text-gray-600">[[ event.description ]]</p>
+                                            <div v-if="event.user" class="text-xs text-gray-500 mt-1">
+                                                By: [[ event.user ]]
+                                            </div>
+                                        </div>
+                                        <span class="text-xs text-gray-500">[[ formatDateTime(event.timestamp) ]]</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex justify-end">
+                            <button @click="closeTimelineModal" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+            new Vue({
+                el: '#app',
+                delimiters: ['[[', ']]'],
+                data: {
+                    // Summary Cards
+                    summaryCards: {
+                        total_applications: 1250,
+                        pending_applications: 156,
+                        under_review_applications: 89,
+                        accepted_applications: 892,
+                        rejected_applications: 113
+                    },
+                    
+                    // Filters
+                    filters: {
+                        status: '',
+                        priority: '',
+                        date_range: '',
+                        department: '',
+                        search_name: ''
+                    },
+                    
+                    // Pagination
+                    currentPage: 1,
+                    itemsPerPage: 10,
+                    
+                    // Selection
+                    selectedApplications: [],
+                    
+                    // Modals
+                    showApplicationModal: false,
+                    showTimelineModal: false,
+                    selectedApplication: null,
+                    
+                    // Status Update
+                    newStatus: '',
+                    statusNote: '',
+                    
+                    // Timeline
+                    applicationTimeline: [],
+                    fullTimeline: [],
+                    
+                    // UI State
+                    currentView: 'applications',
+                    searchQuery: '',
+                    
+                    // Applications loaded from API
+                    applications: []
+                },
+                computed: {
+                    filteredApplications() {
+                        return this.applications.filter(application => {
+                            const matchesStatus = !this.filters.status || application.status === this.filters.status;
+                            const matchesPriority = !this.filters.priority || application.priority === this.filters.priority;
+                            const matchesDepartment = !this.filters.department || application.department === this.filters.department;
+                            const matchesSearch = !this.searchQuery || 
+                                                 application.student_name.toLowerCase().includes(this.searchQuery.toLowerCase()) ||
+                                                 application.company_name.toLowerCase().includes(this.searchQuery.toLowerCase());
+                            
+                            return matchesStatus && matchesPriority && matchesDepartment && matchesSearch;
+                        });
+                    },
+                    
+                    totalPages() {
+                        return Math.ceil(this.filteredApplications.length / this.itemsPerPage);
+                    },
+                    
+                    paginatedApplications() {
+                        const start = (this.currentPage - 1) * this.itemsPerPage;
+                        const end = start + this.itemsPerPage;
+                        return this.filteredApplications.slice(start, end);
+                    },
+                    
+                    visiblePages() {
+                        const pages = [];
+                        const start = Math.max(1, this.currentPage - 2);
+                        const end = Math.min(this.totalPages, this.currentPage + 2);
+                        
+                        for (let i = start; i <= end; i++) {
+                            pages.push(i);
+                        }
+                        return pages;
+                    }
+                },
+                methods: {
+                    // Navigation
+                    goToDashboard() {
+                        window.location.href = '/admin';
+                    },
+                    goToStudentsManagement() {
+                        window.location.href = '/admin/students';
+                    },
+                    goToCompaniesManagement() {
+                        window.location.href = '/admin/companies';
+                    },
+                    goToJobsManagement() {
+                        window.location.href = '/admin/jobs';
+                    },
+                    goToAnalytics() {
+                        window.location.href = '/admin/analytics';
+                    },
+                    goToNotifications() {
+                        window.location.href = '/admin/notifications';
+                    },
+                    goToSettings() {
+                        window.location.href = '/admin/settings';
+                    },
+                    logout() {
+                        localStorage.removeItem('accessToken');
+                        window.location.href = '/admin/login';
+                    },
+                    
+                    // Application Actions
+                    viewApplication(application) {
+                        this.selectedApplication = application;
+                        this.applicationTimeline = [
+                            {
+                                id: 1,
+                                title: 'Application Submitted',
+                                description: 'Student submitted application for the position',
+                                timestamp: application.applied_date,
+                                type: 'submitted'
+                            },
+                            {
+                                id: 2,
+                                title: 'Application Received',
+                                description: 'Application received and is being processed',
+                                timestamp: application.applied_date,
+                                type: 'received'
+                            }
+                        ];
+                        this.showApplicationModal = true;
+                    },
+                    
+                    updateStatus(application) {
+                        this.selectedApplication = application;
+                        this.newStatus = application.status;
+                        this.showApplicationModal = true;
+                    },
+                    
+                    viewTimeline(application) {
+                        this.selectedApplication = application;
+                        this.fullTimeline = [
+                            {
+                                id: 1,
+                                title: 'Application Submitted',
+                                description: 'Student submitted application for the position',
+                                timestamp: application.applied_date,
+                                type: 'submitted',
+                                user: application.student_name
+                            },
+                            {
+                                id: 2,
+                                title: 'Application Received',
+                                description: 'Application received and is being processed',
+                                timestamp: application.applied_date,
+                                type: 'received',
+                                user: 'System'
+                            },
+                            {
+                                id: 3,
+                                title: 'Under Review',
+                                description: 'Application is currently under review by the hiring team',
+                                timestamp: '2024-01-16',
+                                type: 'review',
+                                user: 'HR Team'
+                            }
+                        ];
+                        this.showTimelineModal = true;
+                    },
+                    
+                    addNote(application) {
+                        console.log('Add note for application:', application);
+                    },
+                    
+                    async saveStatusUpdate() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.patch(`/api/admin/applications/${this.selectedApplication.id}/status`, {
+                                status: this.newStatus,
+                                note: this.statusNote
+                            }, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.selectedApplication.status = this.newStatus;
+                            this.showNotification('Status updated successfully', 'success');
+                            this.closeApplicationModal();
+                        } catch (error) {
+                            console.error('Error updating status:', error);
+                            this.showNotification('Error updating status', 'error');
+                        }
+                    },
+                    
+                    // Bulk Operations
+                    toggleSelectAll() {
+                        if (this.selectedApplications.length === this.filteredApplications.length) {
+                            this.selectedApplications = [];
+                        } else {
+                            this.selectedApplications = this.filteredApplications.map(a => a.id);
+                        }
+                    },
+                    
+                    bulkStatusUpdate(status) {
+                        const selectedApps = this.filteredApplications.filter(a => this.selectedApplications.includes(a.id));
+                        if (selectedApps.length === 0) {
+                            this.showNotification('No applications selected', 'warning');
+                            return;
+                        }
+                        
+                        if (confirm(`Update ${selectedApps.length} applications to "${status}"?`)) {
+                            selectedApps.forEach(app => {
+                                this.updateApplicationStatus(app, status);
+                            });
+                            this.selectedApplications = [];
+                        }
+                    },
+                    
+                    async updateApplicationStatus(application, status) {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.patch(`/api/admin/applications/${application.id}/status`, {
+                                status: status
+                            }, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            application.status = status;
+                        } catch (error) {
+                            console.error('Error updating application status:', error);
+                        }
+                    },
+                    
+                    // Filters and Pagination
+                    filterApplications() {
+                        this.currentPage = 1;
+                    },
+                    
+                    resetFilters() {
+                        this.filters = {
+                            status: '',
+                            priority: '',
+                            date_range: '',
+                            department: '',
+                            search_name: ''
+                        };
+                        this.currentPage = 1;
+                    },
+                    
+                    previousPage() {
+                        if (this.currentPage > 1) {
+                            this.currentPage--;
+                        }
+                    },
+                    
+                    nextPage() {
+                        if (this.currentPage < this.totalPages) {
+                            this.currentPage++;
+                        }
+                    },
+                    
+                    goToPage(page) {
+                        this.currentPage = page;
+                    },
+                    
+                    // Utility Methods
+                    closeApplicationModal() {
+                        this.showApplicationModal = false;
+                        this.selectedApplication = null;
+                        this.newStatus = '';
+                        this.statusNote = '';
+                        this.applicationTimeline = [];
+                    },
+                    
+                    closeTimelineModal() {
+                        this.showTimelineModal = false;
+                        this.selectedApplication = null;
+                        this.fullTimeline = [];
+                    },
+                    
+                    getStatusClass(status) {
+                        const classes = {
+                            'Pending': 'bg-yellow-100 text-yellow-800',
+                            'Under Review': 'bg-blue-100 text-blue-800',
+                            'Accepted': 'bg-green-100 text-green-800',
+                            'Rejected': 'bg-red-100 text-red-800',
+                            'Withdrawn': 'bg-gray-100 text-gray-800'
+                        };
+                        return classes[status] || 'bg-gray-100 text-gray-800';
+                    },
+                    
+                    getPriorityClass(priority) {
+                        const classes = {
+                            'High': 'bg-red-100 text-red-800',
+                            'Medium': 'bg-yellow-100 text-yellow-800',
+                            'Low': 'bg-green-100 text-green-800'
+                        };
+                        return classes[priority] || 'bg-gray-100 text-gray-800';
+                    },
+                    
+                    getTimelineDotClass(type) {
+                        const classes = {
+                            'submitted': 'active',
+                            'received': 'active',
+                            'review': 'pending',
+                            'accepted': 'active',
+                            'rejected': 'rejected'
+                        };
+                        return classes[type] || 'pending';
+                    },
+                    
+                    formatDate(date) {
+                        return new Date(date).toLocaleDateString();
+                    },
+                    
+                    formatDateTime(date) {
+                        return new Date(date).toLocaleString();
+                    },
+                    
+                    exportCSV() {
+                        const csv = this.filteredApplications.map(app => 
+                            `${app.student_name},${app.student_email},${app.job_title},${app.company_name},${app.status},${app.priority},${app.applied_date}`
+                        ).join('\n');
+                        
+                        const blob = new Blob([csv], { type: 'text/csv' });
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'applications.csv';
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                    },
+                    
+                    showNotification(message, type) {
+                        console.log(`${type}: ${message}`);
+                    },
+                    
+                    // Charts
+                    initializeCharts() {
+                        // Status Chart
+                        const statusCtx = this.$refs.statusChart;
+                        if (statusCtx) {
+                            new Chart(statusCtx, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: ['Pending', 'Under Review', 'Accepted', 'Rejected'],
+                                    datasets: [{
+                                        data: [156, 89, 892, 113],
+                                        backgroundColor: [
+                                            'rgba(245, 158, 11, 0.8)',
+                                            'rgba(59, 130, 246, 0.8)',
+                                            'rgba(16, 185, 129, 0.8)',
+                                            'rgba(239, 68, 68, 0.8)'
+                                        ]
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false
+                                }
+                            });
+                        }
+                        
+                        // Timeline Chart
+                        const timelineCtx = this.$refs.timelineChart;
+                        if (timelineCtx) {
+                            new Chart(timelineCtx, {
+                                type: 'line',
+                                data: {
+                                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                                    datasets: [{
+                                        label: 'Applications',
+                                        data: [120, 190, 300, 250, 420, 380],
+                                        borderColor: 'rgb(99, 102, 241)',
+                                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                                        tension: 0.4,
+                                        fill: true
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false
+                                }
+                            });
+                        }
+                    },
+                    
+                    async fetchApplications() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            const response = await axios.get('/api/admin/applications', {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            // Map API data to frontend format
+                            this.applications = response.data.map(app => ({
+                                id: app.id,
+                                student_name: app.student_name || 'Unknown',
+                                student_email: app.student_email || '',
+                                student_phone: app.student_phone || '',
+                                department: app.department || 'Unknown',
+                                cgpa: app.cgpa || 0,
+                                job_title: app.job_title || 'Unknown',
+                                job_type: app.job_type || 'Full-time',
+                                company_name: app.company_name || 'Unknown',
+                                job_location: app.job_location || '',
+                                package: app.package || 0,
+                                applied_date: app.applied_at,
+                                status: this.mapApiStatus(app.status),
+                                priority: app.priority || 'Medium',
+                                resume_file: app.resume_file || '',
+                                resume_uploaded_date: app.resume_uploaded_date || ''
+                            }));
+                            
+                            console.log('Loaded', this.applications.length, 'applications');
+                        } catch (error) {
+                            console.error('Error fetching applications:', error);
+                            this.showNotification('Error loading applications', 'error');
+                        }
+                    },
+                    
+                    mapApiStatus(apiStatus) {
+                        const statusMap = {
+                            'applied': 'Pending',
+                            'shortlisted': 'Under Review',
+                            'selected': 'Accepted',
+                            'rejected': 'Rejected',
+                            'withdrawn': 'Withdrawn'
+                        };
+                        return statusMap[apiStatus] || apiStatus;
+                    }
+                },
+                mounted() {
+                    console.log('Application Monitoring page loaded');
+                    this.fetchApplications();
+                    this.initializeCharts();
+                }
+            });
+        </script>
+</body>
+</html>

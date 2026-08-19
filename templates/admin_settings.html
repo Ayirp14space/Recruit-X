@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+        }
+        .toggle-switch {
+            position: relative;
+            width: 44px;
+            height: 24px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #4F46E5;
+        }
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+        .dark {
+            background-color: #1f2937;
+            color: #f3f4f6;
+        }
+        .dark .bg-gray-50 {
+            background-color: #111827;
+        }
+        .dark .bg-white {
+            background-color: #1f2937;
+            color: #f3f4f6;
+        }
+        .dark .text-gray-900 {
+            color: #f3f4f6;
+        }
+        .dark .text-gray-600 {
+            color: #9ca3af;
+        }
+        .dark .text-gray-700 {
+            color: #d1d5db;
+        }
+        .dark .text-gray-500 {
+            color: #9ca3af;
+        }
+        .dark .border-gray-200 {
+            border-color: #374151;
+        }
+        .dark .border-gray-300 {
+            border-color: #4b5563;
+        }
+        .dark .bg-gray-100 {
+            background-color: #374151;
+        }
+        .dark .bg-gray-50 {
+            background-color: #111827;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" v-cloak>
+        {% raw -%}
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-40">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-graduation-cap mr-3"></i>
+                    RecruitX
+                </h2>
+                <p class="text-indigo-200 text-sm mt-1">Admin Portal</p>
+            </div>
+            
+            <nav class="mt-8">
+                <div class="px-4">
+                    <button @click="goToDashboard()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    
+                    <button @click="goToStudentsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                    <button @click="goToJobsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                    <button @click="goToCompaniesManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                    <button @click="goToApplicationsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                    <button @click="goToAnalytics()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Analytics</span>
+                    </button>
+                    
+                    <button @click="goToNotifications()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                    </button>
+                    
+                    <button @click="currentView = 'settings'" 
+                            :class="{'bg-white/20': currentView === 'settings'}"
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </nav>
+            
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-indigo-500">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium">Admin User</p>
+                        <p class="text-xs text-indigo-200">admin@recruitx.com</p>
+                    </div>
+                    <button @click="logout()" class="text-indigo-200 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ml-64 min-h-screen">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-6 py-4">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-4">
+                            <h1 class="text-2xl font-bold text-gray-900">Settings</h1>
+                            <span class="text-sm text-gray-500">Manage portal configuration and preferences</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <button @click="toggleDarkMode" 
+                                    class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300 flex items-center space-x-2">
+                                <i :class="darkMode ? 'fas fa-sun' : 'fas fa-moon'"></i>
+                                <span>[[ darkMode ? 'Light Mode' : 'Dark Mode' ]]</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="p-6">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Settings Navigation -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white rounded-xl shadow-sm border p-4">
+                            <nav class="space-y-2">
+                                <button @click="activeSection = 'password'" 
+                                        :class="{'bg-indigo-50 text-indigo-600 border-indigo-600': activeSection === 'password'}"
+                                        class="w-full text-left px-4 py-3 rounded-lg border border-transparent hover:bg-gray-50 flex items-center space-x-3">
+                                    <i class="fas fa-lock"></i>
+                                    <span>Change Password</span>
+                                </button>
+                                
+                                <button @click="activeSection = 'portal'" 
+                                        :class="{'bg-indigo-50 text-indigo-600 border-indigo-600': activeSection === 'portal'}"
+                                        class="w-full text-left px-4 py-3 rounded-lg border border-transparent hover:bg-gray-50 flex items-center space-x-3">
+                                    <i class="fas fa-cog"></i>
+                                    <span>Portal Configuration</span>
+                                </button>
+                                
+                                <button @click="activeSection = 'email'" 
+                                        :class="{'bg-indigo-50 text-indigo-600 border-indigo-600': activeSection === 'email'}"
+                                        class="w-full text-left px-4 py-3 rounded-lg border border-transparent hover:bg-gray-50 flex items-center space-x-3">
+                                    <i class="fas fa-envelope"></i>
+                                    <span>Email Configuration</span>
+                                </button>
+                                
+                                <button @click="activeSection = 'roles'" 
+                                        :class="{'bg-indigo-50 text-indigo-600 border-indigo-600': activeSection === 'roles'}"
+                                        class="w-full text-left px-4 py-3 rounded-lg border border-transparent hover:bg-gray-50 flex items-center space-x-3">
+                                    <i class="fas fa-users"></i>
+                                    <span>Role Management</span>
+                                </button>
+                                
+                                <button @click="activeSection = 'ui'" 
+                                        :class="{'bg-indigo-50 text-indigo-600 border-indigo-600': activeSection === 'ui'}"
+                                        class="w-full text-left px-4 py-3 rounded-lg border border-transparent hover:bg-gray-50 flex items-center space-x-3">
+                                    <i class="fas fa-palette"></i>
+                                    <span>UI Preferences</span>
+                                </button>
+                                
+                                <button @click="activeSection = 'backup'" 
+                                        :class="{'bg-indigo-50 text-indigo-600 border-indigo-600': activeSection === 'backup'}"
+                                        class="w-full text-left px-4 py-3 rounded-lg border border-transparent hover:bg-gray-50 flex items-center space-x-3">
+                                    <i class="fas fa-database"></i>
+                                    <span>Backup & Restore</span>
+                                </button>
+                            </nav>
+                        </div>
+                    </div>
+
+                    <!-- Settings Content -->
+                    <div class="lg:col-span-2">
+                        <!-- Change Password Section -->
+                        <div v-if="activeSection === 'password'" class="bg-white rounded-xl shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-6">Change Password</h3>
+                            <form @submit.prevent="changePassword" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Current Password</label>
+                                    <input type="password" v-model="passwordForm.current_password" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+                                    <input type="password" v-model="passwordForm.new_password" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Confirm New Password</label>
+                                    <input type="password" v-model="passwordForm.confirm_password" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" 
+                                            class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
+                                        Update Password
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Portal Configuration Section -->
+                        <div v-if="activeSection === 'portal'" class="bg-white rounded-xl shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-6">Portal Configuration</h3>
+                            <form @submit.prevent="updatePortalConfig" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Portal Name</label>
+                                    <input type="text" v-model="portalConfig.portal_name" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Support Email</label>
+                                    <input type="email" v-model="portalConfig.support_email" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Academic Year</label>
+                                    <input type="text" v-model="portalConfig.academic_year" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div class="flex justify-end">
+                                    <button type="submit" 
+                                            class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
+                                        Save Configuration
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Email Configuration Section -->
+                        <div v-if="activeSection === 'email'" class="bg-white rounded-xl shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-6">Email Configuration</h3>
+                            <form @submit.prevent="updateEmailConfig" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">SMTP Server</label>
+                                    <input type="text" v-model="emailConfig.smtp_server" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">SMTP Port</label>
+                                    <input type="number" v-model="emailConfig.smtp_port" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email Username</label>
+                                    <input type="email" v-model="emailConfig.email_username" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Email Password</label>
+                                    <input type="password" v-model="emailConfig.email_password" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div class="flex justify-end space-x-3">
+                                    <button type="button" @click="testEmailConfig" 
+                                            class="bg-gray-600 text-white px-6 py-2 rounded-lg hover:bg-gray-700">
+                                        Test Configuration
+                                    </button>
+                                    <button type="submit" 
+                                            class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
+                                        Save Configuration
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Role Management Section -->
+                        <div v-if="activeSection === 'roles'" class="bg-white rounded-xl shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-6">Role Management</h3>
+                            <div class="space-y-4">
+                                <div v-for="role in roles" :key="role.name" class="flex items-center justify-between p-4 border rounded-lg">
+                                    <div>
+                                        <h4 class="font-medium text-gray-900">[[ role.name ]]</h4>
+                                        <p class="text-sm text-gray-500">[[ role.description ]]</p>
+                                    </div>
+                                    <div class="flex items-center space-x-2">
+                                        <button @click="editRole(role)" 
+                                                class="text-blue-600 hover:text-blue-900">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button v-if="role.name !== 'Super Admin'" @click="deleteRole(role)" 
+                                                class="text-red-600 hover:text-red-900">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mt-6">
+                                <button @click="showAddRoleModal = true" 
+                                        class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
+                                    <i class="fas fa-plus mr-2"></i>Add New Role
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- UI Preferences Section -->
+                        <div v-if="activeSection === 'ui'" class="bg-white rounded-xl shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-6">UI Preferences</h3>
+                            <div class="space-y-4">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium text-gray-900">Dark Mode</h4>
+                                        <p class="text-sm text-gray-500">Toggle dark mode theme</p>
+                                    </div>
+                                    <button @click="toggleDarkMode" 
+                                            :class="darkMode ? 'bg-indigo-600' : 'bg-gray-200'"
+                                            class="relative inline-flex h-6 w-11 items-center rounded-full">
+                                        <span :class="darkMode ? 'translate-x-6' : 'translate-x-1'" 
+                                              class="inline-block h-4 w-4 transform rounded-full bg-white transition"></span>
+                                    </button>
+                                </div>
+                                
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium text-gray-900">Compact View</h4>
+                                        <p class="text-sm text-gray-500">Use compact table view</p>
+                                    </div>
+                                    <button @click="compactView = !compactView" 
+                                            :class="compactView ? 'bg-indigo-600' : 'bg-gray-200'"
+                                            class="relative inline-flex h-6 w-11 items-center rounded-full">
+                                        <span :class="compactView ? 'translate-x-6' : 'translate-x-1'" 
+                                              class="inline-block h-4 w-4 transform rounded-full bg-white transition"></span>
+                                    </button>
+                                </div>
+                                
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <h4 class="font-medium text-gray-900">Show Animations</h4>
+                                        <p class="text-sm text-gray-500">Enable UI animations</p>
+                                    </div>
+                                    <button @click="showAnimations = !showAnimations" 
+                                            :class="showAnimations ? 'bg-indigo-600' : 'bg-gray-200'"
+                                            class="relative inline-flex h-6 w-11 items-center rounded-full">
+                                        <span :class="showAnimations ? 'translate-x-6' : 'translate-x-1'" 
+                                              class="inline-block h-4 w-4 transform rounded-full bg-white transition"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Backup & Restore Section -->
+                        <div v-if="activeSection === 'backup'" class="bg-white rounded-xl shadow-sm border p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-6">Backup & Restore</h3>
+                            <div class="space-y-6">
+                                <div>
+                                    <h4 class="font-medium text-gray-900 mb-4">Database Backup</h4>
+                                    <div class="flex space-x-4">
+                                        <button @click="backupDatabase" 
+                                                class="bg-green-600 text-white px-6 py-2 rounded-lg hover:bg-green-700">
+                                            <i class="fas fa-download mr-2"></i>Download Backup
+                                        </button>
+                                        <button @click="scheduleBackup" 
+                                                class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700">
+                                            <i class="fas fa-calendar mr-2"></i>Schedule Backup
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div>
+                                    <h4 class="font-medium text-gray-900 mb-4">Restore Database</h4>
+                                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-6 text-center">
+                                        <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-4"></i>
+                                        <p class="text-gray-600 mb-4">Drop your backup file here or click to browse</p>
+                                        <input type="file" @change="handleFileUpload" accept=".sql,.backup" class="hidden" ref="fileInput">
+                                        <button @click="$refs.fileInput.click()" 
+                                                class="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700">
+                                            Choose File
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+        {%- endraw %}
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            new Vue({
+                el: '#app',
+                data: {
+                    // UI State
+                    activeSection: 'password',
+                    darkMode: false,
+                    compactView: false,
+                    showAnimations: true,
+                    
+                    // Password Form
+                    passwordForm: {
+                        current_password: '',
+                        new_password: '',
+                        confirm_password: ''
+                    },
+                    
+                    // Portal Configuration
+                    portalConfig: {
+                        portal_name: 'RecruitX',
+                        support_email: 'support@recruitx.com',
+                        academic_year: '2024-2025'
+                    },
+                    
+                    // Email Configuration
+                    emailConfig: {
+                        smtp_server: 'smtp.gmail.com',
+                        smtp_port: 587,
+                        email_username: '',
+                        email_password: ''
+                    },
+                    
+                    // Roles
+                    roles: [
+                        {
+                            name: 'Super Admin',
+                            description: 'Full access to all features and settings'
+                        },
+                        {
+                            name: 'Placement Officer',
+                            description: 'Manage placements, companies, and applications'
+                        },
+                        {
+                            name: 'Viewer',
+                            description: 'Read-only access to dashboard and reports'
+                        }
+                    ],
+                    
+                    // Modal State
+                    showAddRoleModal: false
+                },
+                
+                mounted() {
+                    this.loadSettingsFromAPI();
+                    this.loadUIPreferences();
+                },
+                
+                methods: {
+                    // Navigation
+                    goToDashboard() {
+                        window.location.href = '/admin';
+                    },
+                    
+                    goToStudentsManagement() {
+                        window.location.href = '/admin/students';
+                    },
+                    
+                    goToJobsManagement() {
+                        window.location.href = '/admin/jobs';
+                    },
+                    
+                    goToCompaniesManagement() {
+                        window.location.href = '/admin/companies';
+                    },
+                    
+                    goToApplicationsManagement() {
+                        window.location.href = '/admin/applications';
+                    },
+                    
+                    goToAnalytics() {
+                        window.location.href = '/admin/analytics';
+                    },
+                    
+                    goToNotifications() {
+                        window.location.href = '/admin/notifications';
+                    },
+                    
+                    // Settings Actions
+                    async changePassword() {
+                        if (this.passwordForm.new_password !== this.passwordForm.confirm_password) {
+                            this.showNotification('Passwords do not match', 'error');
+                            return;
+                        }
+                        
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.post('/api/admin/settings/change-password', this.passwordForm, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.passwordForm = {
+                                current_password: '',
+                                new_password: '',
+                                confirm_password: ''
+                            };
+                            
+                            this.showNotification('Password changed successfully', 'success');
+                            
+                        } catch (error) {
+                            console.error('Error changing password:', error);
+                            this.showNotification('Error changing password', 'error');
+                        }
+                    },
+                    
+                    async updatePortalConfig() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.put('/api/admin/settings/update-portal', this.portalConfig, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.showNotification('Portal configuration updated', 'success');
+                            
+                        } catch (error) {
+                            console.error('Error updating portal config:', error);
+                            this.showNotification('Error updating configuration', 'error');
+                        }
+                    },
+                    
+                    async updateEmailConfig() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.put('/api/admin/settings/email-config', this.emailConfig, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.showNotification('Email configuration updated', 'success');
+                            
+                        } catch (error) {
+                            console.error('Error updating email config:', error);
+                            this.showNotification('Error updating configuration', 'error');
+                        }
+                    },
+                    
+                    async testEmailConfig() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.post('/api/admin/settings/test-email', this.emailConfig, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.showNotification('Test email sent successfully', 'success');
+                            
+                        } catch (error) {
+                            console.error('Error testing email config:', error);
+                            this.showNotification('Error sending test email', 'error');
+                        }
+                    },
+                    
+                    editRole(role) {
+                        // Implement role editing
+                        console.log('Edit role:', role);
+                    },
+                    
+                    deleteRole(role) {
+                        if (confirm(`Are you sure you want to delete the "${role.name}" role?`)) {
+                            // Implement role deletion
+                            console.log('Delete role:', role);
+                        }
+                    },
+                    
+                    async backupDatabase() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            const response = await axios.get('/api/admin/settings/backup', {
+                                headers: { 'Authorization': `Bearer ${token}` },
+                                responseType: 'blob'
+                            });
+                            
+                            const url = window.URL.createObjectURL(new Blob([response.data]));
+                            const link = document.createElement('a');
+                            link.href = url;
+                            link.setAttribute('download', `backup-${new Date().toISOString().split('T')[0]}.sql`);
+                            document.body.appendChild(link);
+                            link.click();
+                            link.remove();
+                            
+                            this.showNotification('Backup downloaded successfully', 'success');
+                            
+                        } catch (error) {
+                            console.error('Error creating backup:', error);
+                            this.showNotification('Error creating backup', 'error');
+                        }
+                    },
+                    
+                    scheduleBackup() {
+                        // Implement backup scheduling
+                        console.log('Schedule backup');
+                    },
+                    
+                    handleFileUpload(event) {
+                        const file = event.target.files[0];
+                        if (file) {
+                            // Implement file upload and restore
+                            console.log('Upload file:', file);
+                        }
+                    },
+                    
+                    // UI Preferences
+                    toggleDarkMode() {
+                        this.darkMode = !this.darkMode;
+                        this.saveUIPreferences();
+                        this.applyDarkMode();
+                    },
+                    
+                    applyDarkMode() {
+                        if (this.darkMode) {
+                            document.body.classList.add('dark');
+                        } else {
+                            document.body.classList.remove('dark');
+                        }
+                    },
+                    
+                    loadUIPreferences() {
+                        const preferences = localStorage.getItem('uiPreferences');
+                        if (preferences) {
+                            const prefs = JSON.parse(preferences);
+                            this.darkMode = prefs.darkMode || false;
+                            this.compactView = prefs.compactView || false;
+                            this.showAnimations = prefs.showAnimations !== false;
+                            this.applyDarkMode();
+                        }
+                    },
+                    
+                    saveUIPreferences() {
+                        const preferences = {
+                            darkMode: this.darkMode,
+                            compactView: this.compactView,
+                            showAnimations: this.showAnimations
+                        };
+                        localStorage.setItem('uiPreferences', JSON.stringify(preferences));
+                    },
+                    
+                    // Data Loading
+                    async loadSettingsFromAPI() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            if (!token) {
+                                window.location.href = '/admin/login';
+                                return;
+                            }
+                            
+                            const response = await axios.get('/api/admin/settings', {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            if (response.data) {
+                                if (response.data.portalConfig) {
+                                    this.portalConfig = response.data.portalConfig;
+                                }
+                                if (response.data.emailConfig) {
+                                    this.emailConfig = response.data.emailConfig;
+                                }
+                                if (response.data.roles) {
+                                    this.roles = response.data.roles;
+                                }
+                            }
+                            
+                        } catch (error) {
+                            console.error('Error loading settings:', error);
+                        }
+                    },
+                    
+                    // Utility Functions
+                    showNotification(message, type = 'info') {
+                        console.log(`${type.toUpperCase()}: ${message}`);
+                    },
+                    
+                    logout() {
+                        localStorage.removeItem('accessToken');
+                        window.location.href = '/admin/login';
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+</html>

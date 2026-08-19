@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics & Reports - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+        }
+        .chart-container {
+            position: relative;
+            height: 400px;
+        }
+        .small-chart-container {
+            position: relative;
+            height: 250px;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+        .export-button {
+            transition: all 0.3s ease;
+        }
+        .export-button:hover {
+            transform: scale(1.05);
+        }
+        .metric-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .metric-card.success {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+        }
+        .metric-card.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .metric-card.info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" v-cloak>
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-40">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-graduation-cap mr-3"></i>
+                    RecruitX
+                </h2>
+                <p class="text-indigo-200 text-sm mt-1">Admin Portal</p>
+            </div>
+            
+            <nav class="mt-8">
+                <div class="px-4">
+                    <button @click="goToDashboard()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    
+                    <button @click="goToStudentsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                    <button @click="goToCompaniesManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                    <button @click="goToJobsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                    <button @click="goToApplicationsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                    <button @click="currentView = 'analytics'" 
+                            :class="{'bg-white/20': currentView === 'analytics'}"
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Analytics</span>
+                    </button>
+                    
+                    <button @click="goToNotifications()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                    </button>
+                    
+                    <button @click="goToSettings()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </nav>
+            
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-indigo-500">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium">Admin User</p>
+                        <p class="text-xs text-indigo-200">admin@recruitx.com</p>
+                    </div>
+                    <button @click="logout()" class="text-indigo-200 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ml-64 min-h-screen">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-6 py-4">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-4">
+                            <h1 class="text-2xl font-bold text-gray-900">Analytics & Reports</h1>
+                            <span class="text-sm text-gray-500">Comprehensive placement analytics and insights</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <select v-model="dateRange" @change="updateCharts" class="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="7days">Last 7 Days</option>
+                                <option value="30days">Last 30 Days</option>
+                                <option value="90days">Last 90 Days</option>
+                                <option value="1year">Last Year</option>
+                                <option value="all">All Time</option>
+                            </select>
+                            <button @click="exportPDF" class="export-button bg-red-600 text-white px-4 py-2 rounded-lg hover:bg-red-700 flex items-center space-x-2">
+                                <i class="fas fa-file-pdf"></i>
+                                <span>Export PDF</span>
+                            </button>
+                            <button @click="exportExcel" class="export-button bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center space-x-2">
+                                <i class="fas fa-file-excel"></i>
+                                <span>Export Excel</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="p-6">
+                <!-- Key Metrics -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="metric-card p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-90">Placement Rate</p>
+                                <p class="text-3xl font-bold">[[ metrics.placement_rate ]]%</p>
+                                <p class="text-xs opacity-75 mt-1">
+                                    <i class="fas fa-arrow-up"></i> +[[ metrics.placement_rate_change ]]% from last period
+                                </p>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-full">
+                                <i class="fas fa-chart-line text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card success p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-90">Total Placements</p>
+                                <p class="text-3xl font-bold">[[ metrics.total_placements ]]</p>
+                                <p class="text-xs opacity-75 mt-1">
+                                    <i class="fas fa-arrow-up"></i> +[[ metrics.placements_change ]]% from last period
+                                </p>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-full">
+                                <i class="fas fa-users text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card warning p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-90">Avg Package</p>
+                                <p class="text-3xl font-bold">[[ metrics.avg_package ]]L</p>
+                                <p class="text-xs opacity-75 mt-1">
+                                    <i class="fas fa-arrow-up"></i> +[[ metrics.package_change ]]% from last period
+                                </p>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-full">
+                                <i class="fas fa-dollar-sign text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card info p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-90">Active Companies</p>
+                                <p class="text-3xl font-bold">[[ metrics.active_companies ]]</p>
+                                <p class="text-xs opacity-75 mt-1">
+                                    <i class="fas fa-arrow-up"></i> +[[ metrics.companies_change ]]% from last period
+                                </p>
+                            </div>
+                            <div class="bg-white/20 p-3 rounded-full">
+                                <i class="fas fa-building text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Placement Trends -->
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">Placement Trends</h3>
+                            <button @click="downloadChart('placementChart')" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas ref="placementChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Department-wise Placements -->
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">Department-wise Placements</h3>
+                            <button @click="downloadChart('departmentChart')" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas ref="departmentChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Package Distribution and Company Performance -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Package Distribution -->
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">Package Distribution</h3>
+                            <button @click="downloadChart('packageChart')" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas ref="packageChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Company Performance -->
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">Top Companies by Hires</h3>
+                            <button @click="downloadChart('companyChart')" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas ref="companyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skills Analysis and Application Funnel -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Skills Analysis -->
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">In-Demand Skills</h3>
+                            <button @click="downloadChart('skillsChart')" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas ref="skillsChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Application Funnel -->
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-900">Application Funnel</h3>
+                            <button @click="downloadChart('funnelChart')" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-download"></i>
+                            </button>
+                        </div>
+                        <div class="chart-container">
+                            <canvas ref="funnelChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Tables -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-8">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Placement Statistics by Department</h3>
+                        <button @click="exportTableData" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+                            <i class="fas fa-download mr-2"></i>Export Data
+                        </button>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Total Students</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Placed Students</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Placement Rate</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Avg Package</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Highest Package</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr v-for="dept in departmentStats" :key="dept.department" class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">[[ dept.department ]]</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">[[ dept.total_students ]]</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">[[ dept.placed_students ]]</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">
+                                            [[ dept.placement_rate ]]%
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">[[ dept.avg_package ]]L</td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">[[ dept.highest_package ]]L</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Real-time Activity -->
+                <div class="bg-white rounded-xl shadow-sm border p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Real-time Placement Activity</h3>
+                    <div class="space-y-3">
+                        <div v-for="activity in recentActivities" :key="activity.id" class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                            <div class="flex items-center space-x-3">
+                                <div class="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center">
+                                    <i class="fas fa-check text-green-600"></i>
+                                </div>
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900">[[ activity.title ]]</p>
+                                    <p class="text-xs text-gray-500">[[ activity.description ]]</p>
+                                </div>
+                            </div>
+                            <span class="text-xs text-gray-500">[[ formatTime(activity.timestamp) ]]</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <script>
+            new Vue({
+                el: '#app',
+                delimiters: ['[[', ']]'],
+                data: {
+                    dateRange: '30days',
+                    metrics: {
+                        placement_rate: 78.5,
+                        placement_rate_change: 5.2,
+                        total_placements: 892,
+                        placements_change: 12.3,
+                        avg_package: 8.5,
+                        package_change: 8.7,
+                        active_companies: 45,
+                        companies_change: 6.4
+                    },
+                    departmentStats: [
+                        {
+                            department: 'Computer Science',
+                            total_students: 320,
+                            placed_students: 278,
+                            placement_rate: 86.9,
+                            avg_package: 12.5,
+                            highest_package: 45.0
+                        },
+                        {
+                            department: 'Information Technology',
+                            total_students: 280,
+                            placed_students: 215,
+                            placement_rate: 76.8,
+                            avg_package: 9.2,
+                            highest_package: 28.0
+                        },
+                        {
+                            department: 'Electronics',
+                            total_students: 240,
+                            placed_students: 185,
+                            placement_rate: 77.1,
+                            avg_package: 8.8,
+                            highest_package: 25.0
+                        },
+                        {
+                            department: 'Mechanical',
+                            total_students: 200,
+                            placed_students: 145,
+                            placement_rate: 72.5,
+                            avg_package: 7.5,
+                            highest_package: 20.0
+                        },
+                        {
+                            department: 'Civil',
+                            total_students: 180,
+                            placed_students: 120,
+                            placement_rate: 66.7,
+                            avg_package: 6.8,
+                            highest_package: 18.0
+                        }
+                    ],
+                    recentActivities: [
+                        {
+                            id: 1,
+                            title: 'New Placement',
+                            description: 'John Doe placed at TechCorp Solutions with 12L package',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 5)
+                        },
+                        {
+                            id: 2,
+                            title: 'Interview Scheduled',
+                            description: 'Jane Smith scheduled for interview at FinanceHub',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 15)
+                        },
+                        {
+                            id: 3,
+                            title: 'Application Received',
+                            description: '25 new applications received for Software Engineer position',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 30)
+                        }
+                    ],
+                    charts: {}
+                },
+                methods: {
+                    // Navigation
+                    goToDashboard() {
+                        window.location.href = '/admin';
+                    },
+                    goToStudentsManagement() {
+                        window.location.href = '/admin/students';
+                    },
+                    goToCompaniesManagement() {
+                        window.location.href = '/admin/companies';
+                    },
+                    goToJobsManagement() {
+                        window.location.href = '/admin/jobs';
+                    },
+                    goToApplicationsManagement() {
+                        window.location.href = '/admin/applications';
+                    },
+                    goToNotifications() {
+                        window.location.href = '/admin/notifications';
+                    },
+                    goToSettings() {
+                        window.location.href = '/admin/settings';
+                    },
+                    logout() {
+                        localStorage.removeItem('accessToken');
+                        window.location.href = '/admin/login';
+                    },
+                    
+                    // Export Functions
+                    async exportPDF() {
+                        try {
+                            const { jsPDF } = window.jspdf;
+                            const doc = new jsPDF();
+                            
+                            // Add title
+                            doc.setFontSize(20);
+                            doc.text('Placement Analytics Report', 20, 20);
+                            
+                            // Add date
+                            doc.setFontSize(12);
+                            doc.text(`Generated: ${new Date().toLocaleDateString()}`, 20, 30);
+                            
+                            // Add metrics
+                            doc.setFontSize(14);
+                            doc.text('Key Metrics', 20, 50);
+                            doc.setFontSize(10);
+                            doc.text(`Placement Rate: ${this.metrics.placement_rate}%`, 20, 60);
+                            doc.text(`Total Placements: ${this.metrics.total_placements}`, 20, 70);
+                            doc.text(`Average Package: ${this.metrics.avg_package}L`, 20, 80);
+                            doc.text(`Active Companies: ${this.metrics.active_companies}`, 20, 90);
+                            
+                            // Save PDF
+                            doc.save('placement_analytics.pdf');
+                            this.showNotification('PDF exported successfully', 'success');
+                        } catch (error) {
+                            console.error('Error exporting PDF:', error);
+                            this.showNotification('Error exporting PDF', 'error');
+                        }
+                    },
+                    
+                    exportExcel() {
+                        const csv = this.departmentStats.map(dept => 
+                            `${dept.department},${dept.total_students},${dept.placed_students},${dept.placement_rate}%,${dept.avg_package}L,${dept.highest_package}L`
+                        ).join('\n');
+                        
+                        const blob = new Blob([csv], { type: 'text/csv' });
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'placement_analytics.csv';
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                        
+                        this.showNotification('Excel exported successfully', 'success');
+                    },
+                    
+                    exportTableData() {
+                        this.exportExcel();
+                    },
+                    
+                    downloadChart(chartName) {
+                        const canvas = this.$refs[chartName];
+                        if (canvas) {
+                            const url = canvas.toDataURL('image/png');
+                            const a = document.createElement('a');
+                            a.href = url;
+                            a.download = `${chartName}.png`;
+                            a.click();
+                        }
+                    },
+                    
+                    formatTime(timestamp) {
+                        const now = new Date();
+                        const diff = now - timestamp;
+                        const minutes = Math.floor(diff / 60000);
+                        if (minutes < 60) {
+                            return `${minutes} minutes ago`;
+                        }
+                        const hours = Math.floor(minutes / 60);
+                        if (hours < 24) {
+                            return `${hours} hours ago`;
+                        }
+                        return timestamp.toLocaleDateString();
+                    },
+                    
+                    showNotification(message, type) {
+                        console.log(`${type}: ${message}`);
+                    },
+                    
+                    // Chart Initialization
+                    initializeCharts() {
+                        // Placement Trends Chart
+                        const placementCtx = this.$refs.placementChart;
+                        if (placementCtx) {
+                            this.charts.placementChart = new Chart(placementCtx, {
+                                type: 'line',
+                                data: {
+                                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                                    datasets: [{
+                                        label: 'Placements',
+                                        data: [45, 52, 68, 74, 85, 92],
+                                        borderColor: 'rgb(99, 102, 241)',
+                                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                                        tension: 0.4,
+                                        fill: true
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: {
+                                            display: false
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                        
+                        // Department-wise Placements Chart
+                        const departmentCtx = this.$refs.departmentChart;
+                        if (departmentCtx) {
+                            this.charts.departmentChart = new Chart(departmentCtx, {
+                                type: 'bar',
+                                data: {
+                                    labels: this.departmentStats.map(d => d.department),
+                                    datasets: [{
+                                        label: 'Placed Students',
+                                        data: this.departmentStats.map(d => d.placed_students),
+                                        backgroundColor: [
+                                            'rgba(99, 102, 241, 0.8)',
+                                            'rgba(16, 185, 129, 0.8)',
+                                            'rgba(245, 158, 11, 0.8)',
+                                            'rgba(239, 68, 68, 0.8)',
+                                            'rgba(139, 92, 246, 0.8)'
+                                        ]
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: {
+                                            display: false
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                        
+                        // Package Distribution Chart
+                        const packageCtx = this.$refs.packageChart;
+                        if (packageCtx) {
+                            this.charts.packageChart = new Chart(packageCtx, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: ['0-5L', '5-10L', '10-15L', '15-20L', '20L+'],
+                                    datasets: [{
+                                        data: [120, 280, 245, 180, 67],
+                                        backgroundColor: [
+                                            'rgba(156, 163, 175, 0.8)',
+                                            'rgba(59, 130, 246, 0.8)',
+                                            'rgba(16, 185, 129, 0.8)',
+                                            'rgba(245, 158, 11, 0.8)',
+                                            'rgba(239, 68, 68, 0.8)'
+                                        ]
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false
+                                }
+                            });
+                        }
+                        
+                        // Company Performance Chart
+                        const companyCtx = this.$refs.companyChart;
+                        if (companyCtx) {
+                            this.charts.companyChart = new Chart(companyCtx, {
+                                type: 'bar',
+                                data: {
+                                    labels: ['TechCorp', 'FinanceHub', 'DataSoft', 'CloudNet', 'SecureSys'],
+                                    datasets: [{
+                                        label: 'Hires',
+                                        data: [45, 38, 32, 28, 25],
+                                        backgroundColor: 'rgba(99, 102, 241, 0.8)'
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: {
+                                            display: false
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                        
+                        // Skills Analysis Chart
+                        const skillsCtx = this.$refs.skillsChart;
+                        if (skillsCtx) {
+                            this.charts.skillsChart = new Chart(skillsCtx, {
+                                type: 'radar',
+                                data: {
+                                    labels: ['JavaScript', 'Python', 'Java', 'React', 'Node.js', 'SQL'],
+                                    datasets: [{
+                                        label: 'Demand',
+                                        data: [85, 78, 72, 80, 75, 68],
+                                        borderColor: 'rgb(99, 102, 241)',
+                                        backgroundColor: 'rgba(99, 102, 241, 0.2)'
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false
+                                }
+                            });
+                        }
+                        
+                        // Application Funnel Chart
+                        const funnelCtx = this.$refs.funnelChart;
+                        if (funnelCtx) {
+                            this.charts.funnelChart = new Chart(funnelCtx, {
+                                type: 'bar',
+                                data: {
+                                    labels: ['Applied', 'Screened', 'Interview', 'Offer', 'Accepted'],
+                                    datasets: [{
+                                        label: 'Applications',
+                                        data: [1250, 890, 450, 180, 92],
+                                        backgroundColor: [
+                                            'rgba(99, 102, 241, 0.8)',
+                                            'rgba(59, 130, 246, 0.8)',
+                                            'rgba(16, 185, 129, 0.8)',
+                                            'rgba(245, 158, 11, 0.8)',
+                                            'rgba(239, 68, 68, 0.8)'
+                                        ]
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    plugins: {
+                                        legend: {
+                                            display: false
+                                        }
+                                    }
+                                }
+                            });
+                        }
+                    },
+                    
+                    updateCharts() {
+                        // Update chart data based on date range
+                        console.log('Updating charts for date range:', this.dateRange);
+                        // This would typically fetch new data from the API
+                    }
+                },
+                mounted() {
+                    console.log('Analytics & Reports page loaded');
+                    this.initializeCharts();
+                }
+            });
+        </script>
+    </div>
+</body>
+</html>

@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        .alert-pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        @keyframes alertPulse {
+            0% { background-color: #FEE2E2; }
+            50% { background-color: #FECACA; }
+            100% { background-color: #FEE2E2; }
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" v-cloak>
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-50">
+            <div class="p-6">
+                <div class="flex items-center space-x-3 mb-8">
+                    <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                        <i class="fas fa-graduation-cap text-indigo-600"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">RecruitX</h1>
+                        <p class="text-xs text-indigo-200">Admin Portal</p>
+                    </div>
+                </div>
+                
+                <!-- Navigation -->
+                <nav class="mt-8">
+                    <div class="px-4">
+                        <button onclick="window.location.href='/admin'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 bg-white/20">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard Overview</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/students'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/companies'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/jobs'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/applications'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/analytics'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Analytics</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/notifications'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/settings'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                    </div>
+                </nav>
+            </div>
+            
+            <!-- User Profile -->
+            <div class="absolute bottom-0 left-0 right-0 p-6 border-t border-white/20">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold">Admin User</p>
+                        <p class="text-xs text-indigo-200">Super Admin</p>
+                    </div>
+                    <button onclick="localStorage.removeItem('accessToken'); window.location.href='/admin/login'" class="text-white/70 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <div class="flex-1 ml-64">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200">
+                <div class="px-6 py-4 flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button class="text-gray-500 hover:text-gray-600">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Dashboard Overview</h2>
+                            <p class="text-sm text-gray-500">Monitor and manage your placement portal</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <!-- Date Filter -->
+                        <div class="flex items-center space-x-2">
+                            <select v-model="dateFilter" @change="loadDashboardData" 
+                                    class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="all">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="7days">7 Days</option>
+                                <option value="30days">30 Days</option>
+                            </select>
+                        </div>
+                        
+                        <!-- Search -->
+                        <div class="relative">
+                            <input type="text" v-model="searchQuery" placeholder="Search..." 
+                                   class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                        
+                        <!-- Notifications -->
+                        <div class="relative">
+                            <button @click="showNotifications = !showNotifications" 
+                                    class="p-2 text-gray-400 hover:text-gray-600 relative">
+                                <i class="fas fa-bell text-xl"></i>
+                                <span v-if="unreadNotifications > 0" 
+                                      class="absolute -top-1 -right-1 h-5 w-5 bg-red-500 text-white text-xs rounded-full flex items-center justify-center alert-pulse">
+                                    [[ unreadNotifications ]]
+                                </span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Main Content Area -->
+            <main class="p-6">
+                <!-- Smart Alerts Section -->
+                <div v-if="smartAlerts.length > 0" class="mb-8">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Smart Alerts</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <div v-for="alert in smartAlerts" :key="alert.id" 
+                             class="p-4 rounded-lg border-l-4"
+                             :class="getAlertClass(alert.type)">
+                            <div class="flex items-start space-x-3">
+                                <div class="flex-shrink-0">
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center"
+                                         :class="getAlertIconClass(alert.type)">
+                                        <i :class="getAlertIcon(alert.type)"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-1">
+                                    <h4 class="text-sm font-medium text-gray-900">[[ alert.title ]]</h4>
+                                    <p class="text-sm text-gray-600">[[ alert.message ]]</p>
+                                    <div class="mt-2 flex items-center space-x-4 text-xs text-gray-500">
+                                        <span>[[ formatTime(alert.timestamp) ]]</span>
+                                        <span>•</span>
+                                        <button @click="dismissAlert(alert.id)" 
+                                                class="text-indigo-600 hover:text-indigo-800">
+                                            Dismiss
+                                        </button>
+                                        <span>•</span>
+                                        <button @click="viewAlertDetails(alert)" 
+                                                class="text-indigo-600 hover:text-indigo-800">
+                                            View Details
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-blue-100 rounded-lg">
+                                <i class="fas fa-users text-blue-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Total Students</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.total_students ]]</p>
+                                <p class="text-xs text-green-600">+8% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-green-100 rounded-lg">
+                                <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Placed Students</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.placed_students ]]</p>
+                                <p class="text-xs text-green-600">+12% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-yellow-100 rounded-lg">
+                                <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Pending Applications</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.pending_applications ]]</p>
+                                <p class="text-xs text-yellow-600">-5% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-purple-100 rounded-lg">
+                                <i class="fas fa-building text-purple-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Active Companies</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.active_companies ]]</p>
+                                <p class="text-xs text-green-600">+5% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-indigo-100 rounded-lg">
+                                <i class="fas fa-dollar-sign text-indigo-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Avg Package</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.average_package ]]L</p>
+                                <p class="text-xs text-green-600">+15% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Application Trends Chart -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Application Trends</h3>
+                        <div class="chart-container">
+                            <canvas ref="applicationTrendsChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Placement Statistics Chart -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Placement Statistics</h3>
+                        <div class="chart-container">
+                            <canvas ref="placementStatsChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Recent Activities -->
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-gray-900">Recent Activity Log</h3>
+                            <div class="flex items-center space-x-2">
+                                <select v-model="activityFilter" class="px-3 py-1 border border-gray-300 rounded-md text-sm">
+                                    <option value="all">All Activities</option>
+                                    <option value="students">Students</option>
+                                    <option value="companies">Companies</option>
+                                    <option value="jobs">Jobs</option>
+                                    <option value="applications">Applications</option>
+                                </select>
+                                <button @click="refreshActivities" class="px-3 py-1 bg-indigo-600 text-white rounded-md text-sm hover:bg-indigo-700">
+                                    <i class="fas fa-sync-alt mr-1"></i>Refresh
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-4 max-h-96 overflow-y-auto">
+                            <div v-for="activity in filteredActivities" :key="activity.id" 
+                                 class="flex items-center space-x-3 p-3 hover:bg-gray-50 rounded-lg border-l-4"
+                                 :class="getActivityBorderClass(activity.type)">
+                                <div class="flex-shrink-0">
+                                    <div class="w-8 h-8 rounded-full flex items-center justify-center"
+                                         :class="getActivityIconClass(activity.type)">
+                                        <i :class="getActivityIcon(activity.type)"></i>
+                                    </div>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="flex items-center justify-between">
+                                        <h4 class="text-sm font-medium text-gray-900">[[ activity.title ]]</h4>
+                                        <span class="text-xs text-gray-500">[[ formatTime(activity.timestamp) ]]</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600">[[ activity.description ]]</p>
+                                    <div class="mt-1 flex items-center space-x-2 text-xs text-gray-500">
+                                        <span>[[ activity.user ]]</span>
+                                        <span>•</span>
+                                        <span>[[ activity.ip_address ]]</span>
+                                        <span>•</span>
+                                        <span class="px-2 py-1 rounded-full" :class="getActivityBadgeClass(activity.type)">
+                                            [[ activity.type ]]
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Quick Actions -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h3>
+                        <div class="space-y-3">
+                            <button @click="goToStudentManagement()" 
+                                    class="w-full px-4 py-3 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center justify-center space-x-2">
+                                <i class="fas fa-user-plus"></i>
+                                <span>Add Student</span>
+                            </button>
+                            <button @click="goToJobsManagement()" 
+                                    class="w-full px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center justify-center space-x-2">
+                                <i class="fas fa-briefcase"></i>
+                                <span>Post Job</span>
+                            </button>
+                            <button @click="goToNotifications()" 
+                                    class="w-full px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 flex items-center justify-center space-x-2">
+                                <i class="fas fa-bell"></i>
+                                <span>Send Notification</span>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">System Health</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Database Status</span>
+                                <span class="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">Healthy</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">API Server</span>
+                                <span class="px-2 py-1 text-xs bg-green-100 text-green-800 rounded-full">Online</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Storage Usage</span>
+                                <span class="px-2 py-1 text-xs bg-yellow-100 text-yellow-800 rounded-full">78% Used</span>
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <span class="text-sm text-gray-600">Last Backup</span>
+                                <span class="text-xs text-gray-500">2 hours ago</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border">
+                        <h3 class="text-lg font-semibold text-gray-900 mb-4">Upcoming Events</h3>
+                        <div class="space-y-3">
+                            <div v-for="event in upcomingEvents" :key="event.id" 
+                                 class="p-3 border-l-4 bg-gray-50 rounded-lg"
+                                 :class="getEventBorderClass(event.type)">
+                                <div class="flex items-center space-x-3">
+                                    <div class="flex-shrink-0">
+                                        <div class="w-8 h-8 rounded-full flex items-center justify-center"
+                                             :class="getEventIconClass(event.type)">
+                                            <i :class="getEventIcon(event.type)"></i>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <h4 class="text-sm font-medium text-gray-900">[[ event.title ]]</h4>
+                                        <p class="text-sm text-gray-600">[[ event.description ]]</p>
+                                        <div class="mt-1 flex items-center space-x-2 text-xs text-gray-500">
+                                            <span>[[ event.date ]]</span>
+                                            <span>•</span>
+                                            <span>[[ event.time ]]</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <script>
+            new Vue({
+                el: '#app',
+                delimiters: ['[[', ']]'],
+                data: {
+                    dateFilter: 'all',
+                    searchQuery: '',
+                    showNotifications: false,
+                    activityFilter: 'all',
+                    unreadNotifications: 3,
+                    // Summary Cards Data
+                    summaryCards: {
+                        total_students: 1250,
+                        placed_students: 892,
+                        pending_applications: 156,
+                        active_companies: 45,
+                        average_package: 7.8
+                    },
+                    // Smart Alerts Data
+                    smartAlerts: [
+                        {
+                            id: 1,
+                            type: 'critical',
+                            title: 'Job Deadline Expiring',
+                            message: '3 job postings will expire in the next 24 hours',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 30),
+                            action: 'view-jobs'
+                        },
+                        {
+                            id: 2,
+                            type: 'warning',
+                            title: 'Low Placement Rate',
+                            message: 'Current placement rate is below target for CS department',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 60),
+                            action: 'view-analytics'
+                        },
+                        {
+                            id: 3,
+                            type: 'info',
+                            title: 'New Company Registration',
+                            message: 'Amazon has registered and pending approval',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 120),
+                            action: 'view-companies'
+                        },
+                        {
+                            id: 4,
+                            type: 'success',
+                            title: 'Placement Milestone',
+                            message: '100 students placed this month - new record!',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 180),
+                            action: 'view-reports'
+                        }
+                    ],
+                    // Recent Activities Data
+                    recentActivities: [
+                        {
+                            id: 1,
+                            type: 'student_added',
+                            title: 'New Student Registration',
+                            description: 'John Doe (CS2023001) registered successfully',
+                            user: 'Admin User',
+                            ip_address: '192.168.1.100',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 5)
+                        },
+                        {
+                            id: 2,
+                            type: 'job_posted',
+                            title: 'New Job Posted',
+                            description: 'Google posted Software Engineer position',
+                            user: 'Admin User',
+                            ip_address: '192.168.1.100',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 15)
+                        },
+                        {
+                            id: 3,
+                            type: 'application_updated',
+                            title: 'Application Status Updated',
+                            description: 'Alice Johnson application status changed to Shortlisted',
+                            user: 'System',
+                            ip_address: '192.168.1.1',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 30)
+                        },
+                        {
+                            id: 4,
+                            type: 'company_approved',
+                            title: 'Company Approved',
+                            description: 'Microsoft company registration approved',
+                            user: 'Admin User',
+                            ip_address: '192.168.1.100',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 45)
+                        },
+                        {
+                            id: 5,
+                            type: 'notification_sent',
+                            title: 'Notification Sent',
+                            description: 'Interview reminder sent to 45 students',
+                            user: 'Admin User',
+                            ip_address: '192.168.1.100',
+                            timestamp: new Date(Date.now() - 1000 * 60 * 60)
+                        }
+                    ],
+                    // Upcoming Events Data
+                    upcomingEvents: [
+                        {
+                            id: 1,
+                            type: 'interview',
+                            title: 'Google Interview Drive',
+                            description: 'On-campus interviews for Software Engineer role',
+                            date: 'Tomorrow',
+                            time: '10:00 AM'
+                        },
+                        {
+                            id: 2,
+                            type: 'deadline',
+                            title: 'Microsoft Application Deadline',
+                            description: 'Last date to apply for Microsoft positions',
+                            date: 'Friday',
+                            time: '11:59 PM'
+                        },
+                        {
+                            id: 3,
+                            type: 'workshop',
+                            title: 'Resume Building Workshop',
+                            description: 'Professional resume writing workshop',
+                            date: 'Next Monday',
+                            time: '2:00 PM'
+                        }
+                    ]
+                },
+                computed: {
+                    filteredActivities() {
+                        if (this.activityFilter === 'all') {
+                            return this.recentActivities;
+                        }
+                        return this.recentActivities.filter(activity => activity.type === this.activityFilter);
+                    }
+                },
+                methods: {
+                    // Navigation Methods
+                    goToStudentManagement() {
+                        window.location.href = '/admin/students';
+                    },
+                    goToJobsManagement() {
+                        window.location.href = '/admin/jobs';
+                    },
+                    goToNotifications() {
+                        window.location.href = '/admin/notifications';
+                    },
+                    
+                    // Alert Methods
+                    getAlertClass(type) {
+                        const classes = {
+                            critical: 'border-red-500 bg-red-50 alert-critical',
+                            warning: 'border-yellow-500 bg-yellow-50',
+                            info: 'border-blue-500 bg-blue-50',
+                            success: 'border-green-500 bg-green-50'
+                        };
+                        return classes[type] || 'border-gray-500 bg-gray-50';
+                    },
+                    getAlertIconClass(type) {
+                        const classes = {
+                            critical: 'bg-red-100 text-red-600',
+                            warning: 'bg-yellow-100 text-yellow-600',
+                            info: 'bg-blue-100 text-blue-600',
+                            success: 'bg-green-100 text-green-600'
+                        };
+                        return classes[type] || 'bg-gray-100 text-gray-600';
+                    },
+                    getAlertIcon(type) {
+                        const icons = {
+                            critical: 'fas fa-exclamation-triangle',
+                            warning: 'fas fa-exclamation',
+                            info: 'fas fa-info-circle',
+                            success: 'fas fa-check-circle'
+                        };
+                        return icons[type] || 'fas fa-info-circle';
+                    },
+                    
+                    // Activity Methods
+                    getActivityBorderClass(type) {
+                        const classes = {
+                            student_added: 'border-blue-500',
+                            job_posted: 'border-green-500',
+                            application_updated: 'border-yellow-500',
+                            company_approved: 'border-purple-500',
+                            notification_sent: 'border-indigo-500'
+                        };
+                        return classes[type] || 'border-gray-500';
+                    },
+                    getActivityIconClass(type) {
+                        const classes = {
+                            student_added: 'bg-blue-100 text-blue-600',
+                            job_posted: 'bg-green-100 text-green-600',
+                            application_updated: 'bg-yellow-100 text-yellow-600',
+                            company_approved: 'bg-purple-100 text-purple-600',
+                            notification_sent: 'bg-indigo-100 text-indigo-600'
+                        };
+                        return classes[type] || 'bg-gray-100 text-gray-600';
+                    },
+                    getActivityIcon(type) {
+                        const icons = {
+                            student_added: 'fas fa-user-plus',
+                            job_posted: 'fas fa-briefcase',
+                            application_updated: 'fas fa-file-alt',
+                            company_approved: 'fas fa-building',
+                            notification_sent: 'fas fa-bell'
+                        };
+                        return icons[type] || 'fas fa-info-circle';
+                    },
+                    getActivityBadgeClass(type) {
+                        const classes = {
+                            student_added: 'bg-blue-100 text-blue-800',
+                            job_posted: 'bg-green-100 text-green-800',
+                            application_updated: 'bg-yellow-100 text-yellow-800',
+                            company_approved: 'bg-purple-100 text-purple-800',
+                            notification_sent: 'bg-indigo-100 text-indigo-800'
+                        };
+                        return classes[type] || 'bg-gray-100 text-gray-800';
+                    },
+                    
+                    // Event Methods
+                    getEventBorderClass(type) {
+                        const classes = {
+                            interview: 'border-blue-500',
+                            deadline: 'border-red-500',
+                            workshop: 'border-green-500'
+                        };
+                        return classes[type] || 'border-gray-500';
+                    },
+                    getEventIconClass(type) {
+                        const classes = {
+                            interview: 'bg-blue-100 text-blue-600',
+                            deadline: 'bg-red-100 text-red-600',
+                            workshop: 'bg-green-100 text-green-600'
+                        };
+                        return classes[type] || 'bg-gray-100 text-gray-600';
+                    },
+                    getEventIcon(type) {
+                        const icons = {
+                            interview: 'fas fa-video',
+                            deadline: 'fas fa-clock',
+                            workshop: 'fas fa-chalkboard-teacher'
+                        };
+                        return icons[type] || 'fas fa-calendar';
+                    },
+                    
+                    // Utility Methods
+                    formatTime(timestamp) {
+                        const date = new Date(timestamp);
+                        const now = new Date();
+                        const diff = now - date;
+                        const minutes = Math.floor(diff / 60000);
+                        const hours = Math.floor(minutes / 60);
+                        const days = Math.floor(hours / 24);
+                        
+                        if (minutes < 1) return 'Just now';
+                        if (minutes < 60) return `${minutes} minutes ago`;
+                        if (hours < 24) return `${hours} hours ago`;
+                        if (days < 7) return `${days} days ago`;
+                        return date.toLocaleDateString();
+                    },
+                    
+                    loadDashboardData() {
+                        console.log('Loading dashboard data for:', this.dateFilter);
+                        // This would typically make an API call to fetch filtered data
+                    },
+                    
+                    refreshActivities() {
+                        console.log('Refreshing activities...');
+                        // This would typically make an API call to fetch latest activities
+                    },
+                    
+                    dismissAlert(alertId) {
+                        this.smartAlerts = this.smartAlerts.filter(alert => alert.id !== alertId);
+                    },
+                    
+                    viewAlertDetails(alert) {
+                        console.log('Viewing alert details:', alert);
+                        // This would typically navigate to relevant page or show modal
+                    },
+                    
+                    initializeCharts() {
+                        console.log('Initializing charts...');
+                        // Initialize Application Trends Chart
+                        const applicationCtx = this.$refs.applicationTrendsChart;
+                        if (applicationCtx) {
+                            new Chart(applicationCtx, {
+                                type: 'line',
+                                data: {
+                                    labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+                                    datasets: [{
+                                        label: 'Applications',
+                                        data: [120, 190, 300, 250, 420, 380],
+                                        borderColor: 'rgb(99, 102, 241)',
+                                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                                        tension: 0.4,
+                                        fill: true
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: {
+                                        duration: 2000
+                                    }
+                                }
+                            });
+                        }
+                        
+                        // Initialize Placement Statistics Chart
+                        const placementCtx = this.$refs.placementStatsChart;
+                        if (placementCtx) {
+                            new Chart(placementCtx, {
+                                type: 'doughnut',
+                                data: {
+                                    labels: ['Placed', 'In Process', 'Not Placed'],
+                                    datasets: [{
+                                        data: [65, 25, 10],
+                                        backgroundColor: [
+                                            'rgba(34, 197, 94, 0.8)',
+                                            'rgba(251, 191, 36, 0.8)',
+                                            'rgba(239, 68, 68, 0.8)'
+                                        ]
+                                    }]
+                                },
+                                options: {
+                                    responsive: true,
+                                    maintainAspectRatio: false,
+                                    animation: {
+                                        duration: 2000
+                                    }
+                                }
+                            });
+                        }
+                    }
+                },
+                mounted() {
+                    console.log('Enhanced admin dashboard mounted');
+                    // Initialize charts when component is mounted
+                    this.initializeCharts();
+                }
+            });
+        </script>
+    </div>
+</body>
+</html>

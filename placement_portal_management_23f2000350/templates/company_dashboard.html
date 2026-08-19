@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Dashboard - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        .sidebar-collapsed {
+            width: 80px;
+        }
+        .sidebar-expanded {
+            width: 256px;
+        }
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="companyApp">
+        <!-- Top Navigation Header -->
+        <header class="bg-white shadow-sm border-b border-gray-200 fixed top-0 left-0 right-0 z-50">
+            <div class="flex items-center justify-between px-4 py-3">
+                <!-- Logo and Menu Toggle -->
+                <div class="flex items-center space-x-4">
+                    <button @click="toggleSidebar" class="p-2 rounded-lg hover:bg-gray-100 transition">
+                        <i class="fas fa-bars text-gray-600"></i>
+                    </button>
+                    <div class="flex items-center space-x-2">
+                        <i class="fas fa-building text-blue-600 text-xl"></i>
+                        <span class="text-xl font-bold text-blue-600">RecruitX</span>
+                    </div>
+                </div>
+
+                <!-- Search Bar -->
+                <div class="flex-1 max-w-xl mx-8">
+                    <div class="relative">
+                        <input type="text" 
+                               placeholder="Search..." 
+                               class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Right Side Actions -->
+                <div class="flex items-center space-x-4">
+                    <!-- Notifications -->
+                    <button class="relative p-2 rounded-lg hover:bg-gray-100 transition">
+                        <i class="fas fa-bell text-gray-600"></i>
+                        <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full"></span>
+                    </button>
+
+                    <!-- Profile Dropdown -->
+                    <div class="relative">
+                        <button @click="toggleProfileDropdown" class="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 transition">
+                            <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-white text-sm"></i>
+                            </div>
+                            <span class="text-sm font-medium text-gray-700">Company Name</span>
+                            <i class="fas fa-chevron-down text-gray-400 text-xs"></i>
+                        </button>
+                        
+                        <div v-if="showProfileDropdown" class="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200">
+                            <a href="#" @click="navigateTo('navigate_profile')" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-user mr-2"></i> Profile
+                            </a>
+                            <a href="#" @click="logout" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex pt-16">
+            <!-- Sidebar -->
+            <aside :class="['bg-white shadow-lg border-r border-gray-200 fixed left-0 top-16 bottom-0 transition-all duration-300', sidebarCollapsed ? 'sidebar-collapsed' : 'sidebar-expanded']">
+                <nav class="p-4">
+                    <ul class="space-y-2">
+                        <li v-for="item in navigationItems" :key="item.label">
+                            <a href="#" @click="navigateTo(item.action)" 
+                               :class="['flex items-center space-x-3 px-3 py-2 rounded-lg transition', 
+                                        currentRoute === item.action ? 'bg-blue-50 text-blue-600' : 'text-gray-700 hover:bg-gray-100']">
+                                <i :class="item.icon"></i>
+                                <span v-if="!sidebarCollapsed" class="text-sm font-medium" v-text="item.label"></span>
+                            </a>
+                        </li>
+                    </ul>
+                </nav>
+            </aside>
+
+            <!-- Main Content -->
+            <main :class="['flex-1 transition-all duration-300', sidebarCollapsed ? 'ml-20' : 'ml-64']">
+                <div class="p-6">
+                    <!-- Statistics Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                        <div v-for="stat in statisticsCards" :key="stat.title"
+                             @click="navigateTo(stat.action)"
+                             class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 hover:shadow-md transition cursor-pointer">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600" v-text="stat.title"></p>
+                                    <p class="text-2xl font-bold text-gray-900 mt-2" v-text="stat.value"></p>
+                                </div>
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i :class="stat.icon + ' text-blue-600'"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analytics Section -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                        <!-- Applications Per Month Chart -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Applications Per Month</h3>
+                            <div class="chart-container">
+                                <canvas id="applicationsChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Application Status Distribution -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+                            <h3 class="text-lg font-semibold text-gray-900 mb-4">Application Status Distribution</h3>
+                            <div class="chart-container">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Upcoming Interviews -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900">Upcoming Interviews</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="space-y-4">
+                                    <div v-for="interview in upcomingInterviews" :key="interview.id"
+                                         @click="navigateTo(interview.action)"
+                                         class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition cursor-pointer">
+                                        <div class="flex items-center justify-between">
+                                            <div>
+                                                <p class="text-sm font-medium text-gray-900" v-text="interview.candidate_name"></p>
+                                                <p class="text-sm text-gray-600" v-text="interview.drive_title"></p>
+                                                <p class="text-xs text-gray-500 mt-1" v-text="interview.interview_date"></p>
+                                            </div>
+                                            <i class="fas fa-calendar text-blue-600"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Applications Table -->
+                        <div class="bg-white rounded-lg shadow-sm border border-gray-200">
+                            <div class="p-6 border-b border-gray-200">
+                                <h3 class="text-lg font-semibold text-gray-900">Recent Applications</h3>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student Name</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Branch</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CGPA</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Fit Score</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Match %</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        <tr v-for="application in recentApplications" :key="application.id">
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-900" v-text="application.student_name"></td>
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500" v-text="application.branch"></td>
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500" v-text="application.cgpa"></td>
+                                            <td class="px-4 py-4 whitespace-nowrap">
+                                                <span class="text-sm font-medium text-blue-600" v-text="application.fit_score"></span>
+                                            </td>
+                                            <td class="px-4 py-4 whitespace-nowrap">
+                                                <span class="text-sm font-medium text-green-600" v-text="application.match_percentage"></span>
+                                            </td>
+                                            <td class="px-4 py-4 whitespace-nowrap">
+                                                <span :class="['px-2 py-1 text-xs rounded-full', 
+                                                         application.status === 'Pending' ? 'bg-yellow-100 text-yellow-800' : 
+                                                         application.status === 'Shortlisted' ? 'bg-green-100 text-green-800' : 
+                                                         'bg-gray-100 text-gray-800']">
+                                                    <span v-text="application.status"></span>
+                                                </span>
+                                            </td>
+                                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                <div class="flex space-x-2">
+                                                    <button @click="shortlistStudent(application)" 
+                                                            class="text-blue-600 hover:text-blue-900 text-xs">Shortlist</button>
+                                                    <button @click="rejectStudent(application)" 
+                                                            class="text-red-600 hover:text-red-900 text-xs">Reject</button>
+                                                    <button @click="scheduleInterview(application)" 
+                                                            class="text-green-600 hover:text-green-900 text-xs">Schedule</button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.2.31/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@0.26.1/dist/axios.min.js"></script>
+    <script>
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    sidebarCollapsed: false,
+                    showProfileDropdown: false,
+                    currentRoute: 'navigate_dashboard',
+                    navigationItems: [
+                        { label: 'Dashboard', action: 'navigate_dashboard', icon: 'fas fa-tachometer-alt' },
+                        { label: 'My Drives', action: 'navigate_drives', icon: 'fas fa-briefcase' },
+                        { label: 'Applicants', action: 'navigate_applicants', icon: 'fas fa-users' },
+                        { label: 'Interviews', action: 'navigate_interviews', icon: 'fas fa-calendar-alt' },
+                        { label: 'Analytics', action: 'navigate_analytics', icon: 'fas fa-chart-line' },
+                        { label: 'Profile', action: 'navigate_profile', icon: 'fas fa-user' }
+                    ],
+                    statisticsCards: [
+                        { title: 'Total Drives Posted', value: '12', action: 'view_drives', icon: 'fas fa-briefcase' },
+                        { title: 'Active Drives', value: '4', action: 'view_active_drives', icon: 'fas fa-chart-line' },
+                        { title: 'Applications Received', value: '320', action: 'view_applications', icon: 'fas fa-file-alt' },
+                        { title: 'Students Selected', value: '18', action: 'view_selected_students', icon: 'fas fa-user-check' }
+                    ],
+                    upcomingInterviews: [
+                        {
+                            id: 1,
+                            candidate_name: 'John Smith',
+                            drive_title: 'Software Engineer',
+                            interview_date: '2024-03-15',
+                            action: 'view_interview_details'
+                        },
+                        {
+                            id: 2,
+                            candidate_name: 'Sarah Johnson',
+                            drive_title: 'Data Analyst',
+                            interview_date: '2024-03-16',
+                            action: 'view_interview_details'
+                        },
+                        {
+                            id: 3,
+                            candidate_name: 'Mike Wilson',
+                            drive_title: 'DevOps Engineer',
+                            interview_date: '2024-03-17',
+                            action: 'view_interview_details'
+                        }
+                    ],
+                    recentApplications: [
+                        {
+                            id: 1,
+                            student_name: 'Alice Brown',
+                            branch: 'Computer Science',
+                            cgpa: '8.5',
+                            fit_score: '85',
+                            match_percentage: '92%',
+                            status: 'Pending'
+                        },
+                        {
+                            id: 2,
+                            student_name: 'Bob Davis',
+                            branch: 'Information Technology',
+                            cgpa: '7.8',
+                            fit_score: '78',
+                            match_percentage: '85%',
+                            status: 'Shortlisted'
+                        },
+                        {
+                            id: 3,
+                            student_name: 'Carol White',
+                            branch: 'Electronics & Communication',
+                            cgpa: '8.2',
+                            fit_score: '82',
+                            match_percentage: '88%',
+                            status: 'Pending'
+                        },
+                        {
+                            id: 4,
+                            student_name: 'David Lee',
+                            branch: 'Mechanical Engineering',
+                            cgpa: '7.5',
+                            fit_score: '75',
+                            match_percentage: '80%',
+                            status: 'Pending'
+                        }
+                    ]
+                }
+            },
+            
+            mounted() {
+                this.checkAuth();
+                this.loadDashboardData();
+                this.loadCompanyProfile();
+            },
+            
+            methods: {
+                checkAuth() {
+                    const token = localStorage.getItem('accessToken');
+                    if (!token) {
+                        window.location.href = '/';
+                    }
+                },
+                
+                async loadDashboardData() {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        const response = await axios.get('/api/company/dashboard', {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        const data = response.data;
+                        
+                        // Update statistics
+                        this.statisticsCards[0].value = data.statistics.total_drives.toString();
+                        this.statisticsCards[1].value = data.statistics.total_applications.toString();
+                        this.statisticsCards[2].value = data.statistics.active_drives.toString();
+                        this.statisticsCards[3].value = data.statistics.upcoming_interviews.toString();
+                        
+                        // Update recent applications
+                        this.recentApplications = data.recent_applications.map(app => ({
+                            id: app.id,
+                            student_name: app.student_name || 'Unknown',
+                            branch: app.student?.branch || 'Unknown',
+                            cgpa: app.student?.cgpa || '0',
+                            fit_score: '85',
+                            match_percentage: '92%',
+                            status: app.status || 'Pending'
+                        }));
+                        
+                        // Initialize charts after data loads
+                        this.$nextTick(() => {
+                            this.initializeCharts();
+                        });
+                        
+                    } catch (error) {
+                        console.error('Failed to load dashboard:', error);
+                    }
+                },
+                
+                async loadCompanyProfile() {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        const response = await axios.get('/api/company/profile', {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        this.companyProfile = response.data.company;
+                        
+                    } catch (error) {
+                        console.error('Failed to load company profile:', error);
+                    }
+                },
+                
+                async loadDrives() {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        const response = await axios.get('/api/company/drives', {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        this.drives = response.data.drives || [];
+                        
+                    } catch (error) {
+                        console.error('Failed to load drives:', error);
+                    }
+                },
+                
+                async loadApplications() {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        const response = await axios.get('/api/company/applications', {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        this.applications = response.data.applications || [];
+                        
+                    } catch (error) {
+                        console.error('Failed to load applications:', error);
+                    }
+                },
+                
+                toggleSidebar() {
+                    this.sidebarCollapsed = !this.sidebarCollapsed;
+                },
+                
+                toggleProfileDropdown() {
+                    this.showProfileDropdown = !this.showProfileDropdown;
+                },
+                
+                navigateTo(action) {
+                    this.currentRoute = action;
+                    console.log('Navigating to:', action);
+                    
+                    // Load data based on navigation
+                    if (action === 'navigate_drives' || action === 'my_drives') {
+                        this.loadDrives();
+                    } else if (action === 'navigate_applicants' || action === 'applicants') {
+                        this.loadApplications();
+                    } else if (action === 'navigate_dashboard' || action === 'dashboard') {
+                        this.loadDashboardData();
+                    }
+                },
+                
+                logout() {
+                    localStorage.removeItem('accessToken');
+                    window.location.href = '/';
+                },
+                
+                async shortlistStudent(application) {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        await axios.put(`/api/company/applications/${application.id}/status`, {
+                            status: 'Shortlisted'
+                        }, {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        application.status = 'Shortlisted';
+                        console.log('Shortlisted student:', application.student_name);
+                    } catch (error) {
+                        console.error('Failed to shortlist:', error);
+                    }
+                },
+                
+                async rejectStudent(application) {
+                    try {
+                        const token = localStorage.getItem('accessToken');
+                        await axios.put(`/api/company/applications/${application.id}/status`, {
+                            status: 'Rejected'
+                        }, {
+                            headers: { 'Authorization': 'Bearer ' + token }
+                        });
+                        
+                        application.status = 'Rejected';
+                        console.log('Rejected student:', application.student_name);
+                    } catch (error) {
+                        console.error('Failed to reject:', error);
+                    }
+                },
+                
+                scheduleInterview(application) {
+                    console.log('Scheduling interview for:', application.student_name);
+                    // TODO: Implement interview scheduling modal
+                },
+                
+                initializeCharts() {
+                    // Applications Per Month Bar Chart
+                    const applicationsCtx = document.getElementById('applicationsChart').getContext('2d');
+                    new Chart(applicationsCtx, {
+                        type: 'bar',
+                        data: {
+                            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+                            datasets: [{
+                                label: 'Applications',
+                                data: [25, 32, 28, 45, 38, 52, 41, 35, 48, 42, 38, 30],
+                                backgroundColor: '#3B82F6',
+                                borderRadius: 4
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    display: false
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            }
+                        }
+                    });
+
+                    // Application Status Distribution Donut Chart
+                    const statusCtx = document.getElementById('statusChart').getContext('2d');
+                    new Chart(statusCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Pending', 'Shortlisted', 'Rejected', 'Selected'],
+                            datasets: [{
+                                data: [180, 85, 37, 18],
+                                backgroundColor: ['#F59E0B', '#10B981', '#EF4444', '#3B82F6'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        }).mount('#companyApp');
+    </script>
+</body>
+</html>

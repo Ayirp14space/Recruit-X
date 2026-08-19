@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Company Management - RecruitX</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+            color: white;
+        }
+        [v-cloak] {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app" v-cloak>
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-40">
+            <div class="p-6">
+                <h2 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-graduation-cap mr-3"></i>
+                    RecruitX
+                </h2>
+                <p class="text-indigo-200 text-sm mt-1">Admin Portal</p>
+            </div>
+            
+            <nav class="mt-8">
+                <div class="px-4">
+                    <button @click="goToDashboard()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard</span>
+                    </button>
+                    
+                    <button @click="currentView = 'companies'" 
+                            :class="{'bg-white/20': currentView === 'companies'}"
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                    <button @click="goToStudentsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                    <button @click="goToJobsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                    <button @click="goToApplicationsManagement()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                    <button @click="goToAnalytics()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span>Analytics</span>
+                    </button>
+                    
+                    <button @click="goToNotifications()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                    </button>
+                    
+                    <button @click="goToSettings()" 
+                            class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 mt-2">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                </div>
+            </nav>
+            
+            <div class="absolute bottom-0 left-0 right-0 p-4 border-t border-indigo-500">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-indigo-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user text-sm"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium">Admin User</p>
+                        <p class="text-xs text-indigo-200">admin@recruitx.com</p>
+                    </div>
+                    <button @click="logout()" class="text-indigo-200 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="ml-64 min-h-screen">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-6 py-4">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-4">
+                            <h1 class="text-2xl font-bold text-gray-900">Company Management</h1>
+                            <span class="text-sm text-gray-500">Manage registered companies and approvals</span>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <div class="relative">
+                                <input type="text" v-model="filters.search_name" @input="filterCompanies" 
+                                       placeholder="Search companies..." 
+                                       class="pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent">
+                                <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                            </div>
+                            <button @click="exportCSV" 
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center space-x-2">
+                                <i class="fas fa-download"></i>
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="p-6">
+                <!-- Summary Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Total Companies</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.total_companies ]]</p>
+                            </div>
+                            <div class="bg-blue-100 p-3 rounded-full">
+                                <i class="fas fa-building text-blue-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Active</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.active_companies ]]</p>
+                            </div>
+                            <div class="bg-green-100 p-3 rounded-full">
+                                <i class="fas fa-check-circle text-green-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Pending</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.pending_companies ]]</p>
+                            </div>
+                            <div class="bg-yellow-100 p-3 rounded-full">
+                                <i class="fas fa-clock text-yellow-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Total Hires</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.total_hires ]]</p>
+                            </div>
+                            <div class="bg-purple-100 p-3 rounded-full">
+                                <i class="fas fa-users text-purple-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-gray-600">Avg Package</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ summaryCards.avg_package ]]L</p>
+                            </div>
+                            <div class="bg-indigo-100 p-3 rounded-full">
+                                <i class="fas fa-dollar-sign text-indigo-600"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters Section -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-900">Filters</h3>
+                        <button @click="resetFilters" class="text-sm text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-redo mr-1"></i> Reset
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                            <select v-model="filters.status" @change="filterCompanies" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Status</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Rejected">Rejected</option>
+                                <option value="Blocked">Blocked</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Industry</label>
+                            <select v-model="filters.industry" @change="filterCompanies" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Industries</option>
+                                <option value="IT">IT</option>
+                                <option value="Finance">Finance</option>
+                                <option value="Healthcare">Healthcare</option>
+                                <option value="Education">Education</option>
+                                <option value="Manufacturing">Manufacturing</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Job Count Range</label>
+                            <div class="flex space-x-2">
+                                <input type="number" v-model="filters.job_count_min" @input="filterCompanies" placeholder="Min" min="0" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <input type="number" v-model="filters.job_count_max" @input="filterCompanies" placeholder="Max" min="0" class="w-1/2 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                            <input type="text" v-model="filters.search_name" @input="filterCompanies" placeholder="Search by name..." class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-semibold text-gray-900">Quick Actions</h3>
+                        <div class="flex space-x-3">
+                            <button @click="openAddCompanyModal" class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 flex items-center space-x-2">
+                                <i class="fas fa-plus"></i>
+                                <span>Add Company</span>
+                            </button>
+                            <button @click="bulkApprove" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 flex items-center space-x-2">
+                                <i class="fas fa-check-double"></i>
+                                <span>Bulk Approve</span>
+                            </button>
+                            <button @click="exportCSV" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center space-x-2">
+                                <i class="fas fa-download"></i>
+                                <span>Export CSV</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Companies Table -->
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex justify-between items-center">
+                            <h3 class="text-lg font-semibold text-gray-900">Companies List</h3>
+                            <div class="text-sm text-gray-600">
+                                Showing [[ filteredCompanies.length ]] of [[ companies.length ]] companies
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <input type="checkbox" @change="toggleSelectAll" class="rounded">
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Company</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Industry</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Jobs</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Hires</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr v-for="company in paginatedCompanies" :key="company.company_id" class="hover:bg-gray-50">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <input type="checkbox" v-model="selectedCompanies" :value="company.company_id" class="rounded">
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-10 w-10">
+                                                <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                    <span class="text-sm font-medium text-indigo-600">
+                                                        [[ company.company_name.charAt(0) ]]
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900">[[ company.company_name ]]</div>
+                                                <div class="text-sm text-gray-500">[[ company.contact_email ]]</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full bg-purple-100 text-purple-800">
+                                            [[ company.industry ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ company.job_count || 0 ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ company.total_hires || 0 ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full" :class="getStatusClass(company.status)">
+                                            [[ company.status ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <div class="flex space-x-2">
+                                            <button @click="viewCompany(company)" class="text-indigo-600 hover:text-indigo-900">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button @click="editCompany(company)" class="text-green-600 hover:text-green-900">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button @click="viewHiringHistory(company)" class="text-purple-600 hover:text-purple-900">
+                                                <i class="fas fa-history"></i>
+                                            </button>
+                                            <button @click="deleteCompany(company)" class="text-red-600 hover:text-red-900">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="px-6 py-4 border-t border-gray-200">
+                        <div class="flex justify-between items-center">
+                            <div class="text-sm text-gray-700">
+                                Showing page [[ currentPage ]] of [[ totalPages ]]
+                            </div>
+                            <div class="flex space-x-2">
+                                <button @click="previousPage" :disabled="currentPage === 1" class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Previous
+                                </button>
+                                <button v-for="page in visiblePages" :key="page" @click="goToPage(page)" class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50" :class="{'bg-indigo-600 text-white': page === currentPage}">
+                                    [[ page ]]
+                                </button>
+                                <button @click="nextPage" :disabled="currentPage === totalPages" class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Add/Edit Company Modal -->
+            <div v-if="showCompanyModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 lg:w-1/2 shadow-lg rounded-md bg-white">
+                    <div class="mt-3">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">
+                            <span v-if="editingCompany">Edit Company</span>
+                            <span v-else>Add New Company</span>
+                        </h3>
+                        
+                        <form @submit.prevent="saveCompany">
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Company Name *</label>
+                                    <input type="text" v-model="companyForm.company_name" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Contact Email *</label>
+                                    <input type="email" v-model="companyForm.contact_email" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Contact Phone *</label>
+                                    <input type="tel" v-model="companyForm.contact_phone" required
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Industry *</label>
+                                    <select v-model="companyForm.industry" required
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="">Select Industry</option>
+                                        <option value="IT">IT</option>
+                                        <option value="Finance">Finance</option>
+                                        <option value="Healthcare">Healthcare</option>
+                                        <option value="Education">Education</option>
+                                        <option value="Manufacturing">Manufacturing</option>
+                                        <option value="Consulting">Consulting</option>
+                                        <option value="E-commerce">E-commerce</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Website</label>
+                                    <input type="url" v-model="companyForm.website"
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Size</label>
+                                    <select v-model="companyForm.size"
+                                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                        <option value="">Select Size</option>
+                                        <option value="1-50">1-50</option>
+                                        <option value="51-200">51-200</option>
+                                        <option value="201-500">201-500</option>
+                                        <option value="501-1000">501-1000</option>
+                                        <option value="1000+">1000+</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                                    <textarea v-model="companyForm.description" rows="3"
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Address</label>
+                                    <textarea v-model="companyForm.address" rows="2"
+                                              class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500"></textarea>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6 flex justify-end space-x-3">
+                                <button type="button" @click="closeCompanyModal"
+                                        class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                    Cancel
+                                </button>
+                                <button type="submit"
+                                        class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                                    <span v-if="editingCompany">Update</span>
+                                    <span v-else>Create</span> Company
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hiring History Modal -->
+            <div v-if="showHiringModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-3/4 shadow-lg rounded-md bg-white">
+                    <div class="mt-3">
+                        <h3 class="text-lg font-medium text-gray-900 mb-4">Hiring History - [[ selectedCompany.company_name ]]</h3>
+                        
+                        <div class="mb-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-blue-50 p-4 rounded-lg">
+                                    <p class="text-sm text-gray-600">Total Hires</p>
+                                    <p class="text-2xl font-bold text-blue-600">[[ hiringHistory.total_hires ]]</p>
+                                </div>
+                                <div class="bg-green-50 p-4 rounded-lg">
+                                    <p class="text-sm text-gray-600">Avg Package</p>
+                                    <p class="text-2xl font-bold text-green-600">[[ hiringHistory.avg_package ]]L</p>
+                                </div>
+                                <div class="bg-purple-50 p-4 rounded-lg">
+                                    <p class="text-sm text-gray-600">Active Jobs</p>
+                                    <p class="text-2xl font-bold text-purple-600">[[ hiringHistory.active_jobs ]]</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Position</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Package</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Date</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr v-for="hire in hiringHistory.hires" :key="hire.id">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            [[ hire.student_name ]]
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            [[ hire.position ]]
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            [[ hire.package ]]L
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                            [[ formatDate(hire.hire_date) ]]
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2 py-1 text-xs rounded-full bg-green-100 text-green-800">
+                                                Placed
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="mt-6 flex justify-end">
+                            <button @click="closeHiringModal"
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View Company Modal -->
+            <div v-if="showViewModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+                <div class="relative top-20 mx-auto p-5 border w-11/12 md:w-2/3 shadow-lg rounded-md bg-white">
+                    <div class="mt-3" v-if="viewingCompany">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-medium text-gray-900">Company Details</h3>
+                            <button @click="closeViewModal" class="text-gray-400 hover:text-gray-600">
+                                <i class="fas fa-times text-xl"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                                <p class="text-sm text-gray-500">Company Name</p>
+                                <p class="font-medium">[[ viewingCompany.company_name ]]</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Industry</p>
+                                <p class="font-medium">[[ viewingCompany.industry ]]</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Email</p>
+                                <p class="font-medium">[[ viewingCompany.contact_email ]]</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Status</p>
+                                <span class="px-2 py-1 text-xs rounded-full" :class="getStatusClass(viewingCompany.status)">
+                                    [[ viewingCompany.status ]]
+                                </span>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Jobs Posted</p>
+                                <p class="font-medium">[[ viewingCompany.job_count || 0 ]]</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-500">Total Hires</p>
+                                <p class="font-medium">[[ viewingCompany.total_hires || 0 ]]</p>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6 flex justify-end">
+                            <button @click="closeViewModal"
+                                    class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+        <script>
+            new Vue({
+                el: '#app',
+                delimiters: ['[[', ']]'],
+                data: {
+                    // Summary Cards
+                    summaryCards: {
+                        total_companies: 45,
+                        active_companies: 32,
+                        pending_companies: 8,
+                        total_hires: 156,
+                        avg_package: 8.5
+                    },
+                    
+                    // Filters
+                    filters: {
+                        status: '',
+                        industry: '',
+                        job_count_min: 0,
+                        job_count_max: 100,
+                        search_name: ''
+                    },
+                    
+                    // Pagination
+                    currentPage: 1,
+                    itemsPerPage: 10,
+                    
+                    // Selection
+                    selectedCompanies: [],
+                    
+                    // Modals
+                    showCompanyModal: false,
+                    showHiringModal: false,
+                    showViewModal: false,
+                    editingCompany: null,
+                    selectedCompany: null,
+                    viewingCompany: null,
+                    
+                    currentView: 'companies',
+                    
+                    // Forms
+                    companyForm: {
+                        company_name: '',
+                        contact_email: '',
+                        contact_phone: '',
+                        industry: '',
+                        website: '',
+                        size: '',
+                        description: '',
+                        address: ''
+                    },
+                    
+                    // Hiring History
+                    hiringHistory: {
+                        total_hires: 0,
+                        avg_package: 0,
+                        active_jobs: 0,
+                        hires: []
+                    },
+                    
+                    // Sample Data
+                    companies: [
+                        {
+                            company_id: 1,
+                            company_name: 'TechCorp Solutions',
+                            contact_email: 'hr@techcorp.com',
+                            industry: 'IT',
+                            job_count: 5,
+                            total_hires: 12,
+                            status: 'Approved'
+                        },
+                        {
+                            company_id: 2,
+                            company_name: 'FinanceHub',
+                            contact_email: 'careers@financehub.com',
+                            industry: 'Finance',
+                            job_count: 3,
+                            total_hires: 8,
+                            status: 'Pending'
+                        }
+                    ]
+                },
+                computed: {
+                    filteredCompanies() {
+                        return this.companies.filter(company => {
+                            const matchesStatus = !this.filters.status || company.status === this.filters.status;
+                            const matchesIndustry = !this.filters.industry || company.industry === this.filters.industry;
+                            const matchesJobCount = company.job_count >= this.filters.job_count_min && 
+                                                   company.job_count <= this.filters.job_count_max;
+                            const matchesSearch = !this.filters.search_name || 
+                                                 company.company_name.toLowerCase().includes(this.filters.search_name.toLowerCase());
+                            
+                            return matchesStatus && matchesIndustry && matchesJobCount && matchesSearch;
+                        });
+                    },
+                    
+                    totalPages() {
+                        return Math.ceil(this.filteredCompanies.length / this.itemsPerPage);
+                    },
+                    
+                    paginatedCompanies() {
+                        const start = (this.currentPage - 1) * this.itemsPerPage;
+                        const end = start + this.itemsPerPage;
+                        return this.filteredCompanies.slice(start, end);
+                    },
+                    
+                    visiblePages() {
+                        const pages = [];
+                        const start = Math.max(1, this.currentPage - 2);
+                        const end = Math.min(this.totalPages, this.currentPage + 2);
+                        
+                        for (let i = start; i <= end; i++) {
+                            pages.push(i);
+                        }
+                        return pages;
+                    }
+                },
+                methods: {
+                    // Navigation
+                    goToDashboard() {
+                        window.location.href = '/admin';
+                    },
+                    goToStudentsManagement() {
+                        window.location.href = '/admin/students';
+                    },
+                    goToJobsManagement() {
+                        window.location.href = '/admin/jobs';
+                    },
+                    goToApplicationsManagement() {
+                        window.location.href = '/admin/applications';
+                    },
+                    goToAnalytics() {
+                        window.location.href = '/admin/analytics';
+                    },
+                    goToNotifications() {
+                        window.location.href = '/admin/notifications';
+                    },
+                    goToSettings() {
+                        window.location.href = '/admin/settings';
+                    },
+                    logout() {
+                        localStorage.removeItem('accessToken');
+                        window.location.href = '/admin/login';
+                    },
+                    
+                    // CRUD Operations
+                    async fetchCompanies() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            const response = await axios.get('/api/admin/companies', {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            // Map API fields to frontend fields
+                            this.companies = response.data.map(c => ({
+                                company_id: c.id,
+                                company_name: c.name,
+                                contact_email: c.email,
+                                industry: c.industry,
+                                location: c.location,
+                                website: c.website || '',
+                                status: c.approval_status,
+                                is_active: c.is_active,
+                                job_count: c.jobs_count || 0,
+                                total_hires: parseInt(c.hiring_stats) || 0,
+                                created_at: c.created_at
+                            }));
+                        } catch (error) {
+                            console.error('Error fetching companies:', error);
+                        }
+                    },
+                    
+                    openAddCompanyModal() {
+                        this.editingCompany = null;
+                        this.companyForm = {
+                            company_name: '',
+                            contact_email: '',
+                            contact_phone: '',
+                            industry: '',
+                            website: '',
+                            size: '',
+                            description: '',
+                            address: ''
+                        };
+                        this.showCompanyModal = true;
+                    },
+                    
+                    editCompany(company) {
+                        this.editingCompany = company;
+                        this.companyForm = {
+                            company_name: company.company_name,
+                            contact_email: company.contact_email,
+                            contact_phone: company.contact_phone || '',
+                            industry: company.industry,
+                            website: company.website || '',
+                            size: company.size || '',
+                            description: company.description || '',
+                            address: company.location || ''
+                        };
+                        this.showCompanyModal = true;
+                    },
+                    
+                    viewCompany(company) {
+                        this.viewingCompany = company;
+                        this.showViewModal = true;
+                    },
+                    
+                    closeViewModal() {
+                        this.showViewModal = false;
+                        this.viewingCompany = null;
+                    },
+                    
+                    viewHiringHistory(company) {
+                        this.selectedCompany = company;
+                        this.hiringHistory = {
+                            total_hires: company.total_hires || 0,
+                            avg_package: 8.5,
+                            active_jobs: company.job_count || 0,
+                            hires: [
+                                {
+                                    id: 1,
+                                    student_name: 'John Doe',
+                                    position: 'Software Engineer',
+                                    package: 12,
+                                    hire_date: '2024-01-15'
+                                },
+                                {
+                                    id: 2,
+                                    student_name: 'Jane Smith',
+                                    position: 'Data Analyst',
+                                    package: 10,
+                                    hire_date: '2024-01-20'
+                                }
+                            ]
+                        };
+                        this.showHiringModal = true;
+                    },
+                    
+                    saveCompany() {
+                        if (this.editingCompany) {
+                            this.updateCompany();
+                        } else {
+                            this.createCompany();
+                        }
+                    },
+                    
+                    async createCompany() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            const response = await axios.post('/api/admin/companies', {
+                                name: this.companyForm.company_name,
+                                email: this.companyForm.contact_email,
+                                industry: this.companyForm.industry,
+                                location: this.companyForm.address,
+                                website: this.companyForm.website,
+                                description: this.companyForm.description
+                            }, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            this.companies.unshift(response.data.company);
+                            this.closeCompanyModal();
+                            alert('Company created successfully');
+                        } catch (error) {
+                            console.error('Error creating company:', error);
+                            alert('Error creating company: ' + (error.response?.data?.error || error.message));
+                        }
+                    },
+                    
+                    async updateCompany() {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            const response = await axios.put(`/api/admin/companies/${this.editingCompany.company_id}`, {
+                                name: this.companyForm.company_name,
+                                email: this.companyForm.contact_email,
+                                industry: this.companyForm.industry,
+                                location: this.companyForm.address,
+                                website: this.companyForm.website
+                            }, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            const updated = response.data.company;
+                            // Map response back to frontend format
+                            const index = this.companies.findIndex(c => c.company_id === this.editingCompany.company_id);
+                            if (index !== -1) {
+                                this.$set(this.companies, index, {
+                                    company_id: updated.id || updated.company_id,
+                                    company_name: updated.name || updated.company_name,
+                                    contact_email: updated.email || updated.contact_email,
+                                    industry: this.companyForm.industry,
+                                    location: updated.location,
+                                    website: updated.website,
+                                    status: updated.approval_status || this.companies[index].status,
+                                    job_count: this.companies[index].job_count,
+                                    total_hires: this.companies[index].total_hires
+                                });
+                            }
+                            
+                            this.closeCompanyModal();
+                            alert('Company updated successfully');
+                        } catch (error) {
+                            console.error('Error updating company:', error);
+                            alert('Error updating company: ' + (error.response?.data?.error || error.message));
+                        }
+                    },
+                    
+                    async deleteCompany(company) {
+                        if (confirm(`Are you sure you want to delete ${company.company_name}?`)) {
+                            try {
+                                const token = localStorage.getItem('accessToken');
+                                await axios.delete(`/api/admin/companies/${company.company_id}`, {
+                                    headers: { 'Authorization': `Bearer ${token}` }
+                                });
+                                
+                                this.companies = this.companies.filter(c => c.company_id !== company.company_id);
+                                this.showNotification('Company deleted successfully', 'success');
+                            } catch (error) {
+                                console.error('Error deleting company:', error);
+                                this.showNotification('Error deleting company', 'error');
+                            }
+                        }
+                    },
+                    
+                    async approveCompany(company) {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.patch(`/api/admin/companies/${company.company_id}/approve`, {}, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            company.status = 'Approved';
+                            this.showNotification('Company approved successfully', 'success');
+                        } catch (error) {
+                            console.error('Error approving company:', error);
+                            this.showNotification('Error approving company', 'error');
+                        }
+                    },
+                    
+                    async rejectCompany(company) {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.patch(`/api/admin/companies/${company.company_id}/reject`, {}, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            company.status = 'Rejected';
+                            this.showNotification('Company rejected successfully', 'success');
+                        } catch (error) {
+                            console.error('Error rejecting company:', error);
+                            this.showNotification('Error rejecting company', 'error');
+                        }
+                    },
+                    
+                    async blockCompany(company) {
+                        try {
+                            const token = localStorage.getItem('accessToken');
+                            await axios.patch(`/api/admin/companies/${company.company_id}/block`, {}, {
+                                headers: { 'Authorization': `Bearer ${token}` }
+                            });
+                            
+                            company.status = 'Blocked';
+                            this.showNotification('Company blocked successfully', 'success');
+                        } catch (error) {
+                            console.error('Error blocking company:', error);
+                            this.showNotification('Error blocking company', 'error');
+                        }
+                    },
+                    
+                    // Bulk Operations
+                    toggleSelectAll() {
+                        if (this.selectedCompanies.length === this.filteredCompanies.length) {
+                            this.selectedCompanies = [];
+                        } else {
+                            this.selectedCompanies = this.filteredCompanies.map(c => c.company_id);
+                        }
+                    },
+                    
+                    bulkApprove() {
+                        const pendingCompanies = this.filteredCompanies.filter(c => c.status === 'Pending' && this.selectedCompanies.includes(c.company_id));
+                        if (pendingCompanies.length === 0) {
+                            this.showNotification('No pending companies selected', 'warning');
+                            return;
+                        }
+                        
+                        if (confirm(`Approve ${pendingCompanies.length} companies?`)) {
+                            pendingCompanies.forEach(company => {
+                                this.approveCompany(company);
+                            });
+                            this.selectedCompanies = [];
+                        }
+                    },
+                    
+                    // Filters and Pagination
+                    filterCompanies() {
+                        this.currentPage = 1;
+                    },
+                    
+                    resetFilters() {
+                        this.filters = {
+                            status: '',
+                            industry: '',
+                            job_count_min: 0,
+                            job_count_max: 100,
+                            search_name: ''
+                        };
+                        this.currentPage = 1;
+                    },
+                    
+                    previousPage() {
+                        if (this.currentPage > 1) {
+                            this.currentPage--;
+                        }
+                    },
+                    
+                    nextPage() {
+                        if (this.currentPage < this.totalPages) {
+                            this.currentPage++;
+                        }
+                    },
+                    
+                    goToPage(page) {
+                        this.currentPage = page;
+                    },
+                    
+                    // Utility Methods
+                    closeCompanyModal() {
+                        this.showCompanyModal = false;
+                        this.editingCompany = null;
+                        this.companyForm = {
+                            company_name: '',
+                            contact_email: '',
+                            contact_phone: '',
+                            industry: '',
+                            website: '',
+                            size: '',
+                            description: '',
+                            address: ''
+                        };
+                    },
+                    
+                    closeHiringModal() {
+                        this.showHiringModal = false;
+                        this.selectedCompany = null;
+                        this.hiringHistory = {
+                            total_hires: 0,
+                            avg_package: 0,
+                            active_jobs: 0,
+                            hires: []
+                        };
+                    },
+                    
+                    getStatusClass(status) {
+                        const classes = {
+                            'Approved': 'bg-green-100 text-green-800',
+                            'Pending': 'bg-yellow-100 text-yellow-800',
+                            'Rejected': 'bg-red-100 text-red-800',
+                            'Blocked': 'bg-red-100 text-red-800'
+                        };
+                        return classes[status] || 'bg-gray-100 text-gray-800';
+                    },
+                    
+                    formatDate(date) {
+                        return new Date(date).toLocaleDateString();
+                    },
+                    
+                    exportCSV() {
+                        const csv = this.filteredCompanies.map(company => 
+                            `${company.company_name},${company.contact_email},${company.industry},${company.status},${company.job_count},${company.total_hires}`
+                        ).join('\n');
+                        
+                        const blob = new Blob([csv], { type: 'text/csv' });
+                        const url = window.URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'companies.csv';
+                        a.click();
+                        window.URL.revokeObjectURL(url);
+                    },
+                    
+                    showNotification(message, type) {
+                        console.log(`${type}: ${message}`);
+                    }
+                },
+                mounted() {
+                    console.log('Company Management page loaded');
+                    this.fetchCompanies();
+                }
+            });
+        </script>
+    </div>
+</body>
+</html>

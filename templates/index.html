@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Portal Management System</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app">
+        <!-- Navigation Bar -->
+        <nav class="bg-white shadow-lg sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16">
+                    <div class="flex items-center">
+                        <div class="flex-shrink-0 flex items-center">
+                            <i class="fas fa-graduation-cap text-blue-600 text-2xl mr-2"></i>
+                            <span class="text-xl font-bold text-blue-600">RecruitX</span>
+                        </div>
+                        <div class="hidden md:ml-6 md:flex md:space-x-8">
+                            <a href="#home" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition">Home</a>
+                            <a href="#about" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition">About</a>
+                            <a href="#features" class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition">Features</a>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button v-if="!isAuthenticated" @click="showLoginModal = true" 
+                                class="text-gray-700 hover:text-blue-600 px-3 py-2 rounded-md text-sm font-medium transition">
+                            Login
+                        </button>
+                        <button v-if="!isAuthenticated" @click="showRegisterModal = true" 
+                                class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 transition">
+                            Sign Up
+                        </button>
+                        <div v-if="isAuthenticated" class="flex items-center space-x-4">
+                            <span class="text-gray-700" v-text="currentUser.username"></span>
+                            <button @click="logout" class="bg-red-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-red-700 transition">
+                                Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Hero Section -->
+        <section id="home" class="gradient-bg text-white py-20">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="text-center">
+                    <h1 class="text-4xl md:text-6xl font-bold mb-6">
+                        RecruitX
+                    </h1>
+                    <p class="text-xl md:text-2xl mb-8 text-blue-100">
+                        Smart Placement Management System
+                    </p>
+                    <p class="text-lg mb-12 max-w-3xl mx-auto text-blue-50">
+                        Connecting Students, Companies, and Institutions for seamless campus recruitment experiences
+                    </p>
+                    <div class="flex justify-center space-x-4">
+                        <button @click="showLoginModal = true" 
+                                class="bg-white text-blue-600 px-8 py-3 rounded-lg font-semibold hover:bg-blue-50 transition transform hover:scale-105">
+                            Login
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Login/Register View -->
+                <div v-if="activeView === 'auth'">
+                    <div class="min-h-screen flex items-center justify-center">
+                        <div class="max-w-md w-full space-y-8">
+                                    <input v-model="registerForm.username" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-t-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Username">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'student'">
+                                    <input v-model="registerForm.first_name" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="First Name">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'student'">
+                                    <input v-model="registerForm.last_name" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Last Name">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'student'">
+                                    <input v-model="registerForm.roll_number" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Roll Number">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'student'">
+                                    <input v-model="registerForm.branch" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Branch">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'student'">
+                                    <input v-model="registerForm.year" type="number" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Year">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'student'">
+                                    <input v-model="registerForm.cgpa" type="number" step="0.01" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="CGPA">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'student'">
+                                    <input v-model="registerForm.phone" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Phone Number">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'company'">
+                                    <input v-model="registerForm.company_name" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Company Name">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'company'">
+                                    <input v-model="registerForm.hr_contact" type="text" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="HR Contact">
+                                </div>
+                                <div v-if="!isLogin && registerForm.role === 'company'">
+                                    <input v-model="registerForm.website" type="text" 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Website">
+                                </div>
+                                
+                                <!-- Common Fields -->
+                                <div v-if="!isLogin">
+                                    <input v-model="registerForm.email" type="email" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Email address">
+                                </div>
+                                <div>
+                                    <input v-model="authForm.password" type="password" required 
+                                           class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm" 
+                                           placeholder="Password">
+                                </div>
+                                <div v-if="!isLogin">
+                                    <select v-model="registerForm.role" required 
+                                            class="appearance-none rounded-none relative block w-full px-3 py-2 border border-gray-300 placeholder-gray-500 text-gray-900 rounded-b-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10 sm:text-sm">
+                                        <option value="">Select Role</option>
+                                        <option value="student">Student</option>
+                                        <option value="company">Company</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div v-if="error" class="text-red-600 text-sm text-center" v-text="error"></div>
+                            <div v-if="success" class="text-green-600 text-sm text-center" v-text="success"></div>
+
+                            <div>
+                                <button type="submit" 
+                                        class="group relative w-full flex justify-center py-2 px-4 border border-transparent text-sm font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+                                    isLogin ? 'Sign In' : 'Register'
+                                </button>
+                            </div>
+
+                            <div class="text-center">
+                                <button type="button" @click="toggleAuthMode" class="text-blue-600 hover:text-blue-500">
+                                    isLogin ? 'Need an account? Register' : 'Already have an account? Sign In'
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Dashboard View -->
+                <div v-else-if="activeView === 'dashboard'">
+                    <div class="px-4 py-6 sm:px-0">
+                        <div class="border-4 border-dashed border-gray-200 rounded-lg p-8">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">Dashboard</h1>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                            <i class="fas fa-briefcase text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Total Jobs</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="dashboardStats.totalJobs || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                            <i class="fas fa-file-alt text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Applications</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="dashboardStats.totalApplications || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-yellow-100 text-yellow-600">
+                                            <i class="fas fa-clock text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Pending</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="dashboardStats.pendingApplications || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                                            <i class="fas fa-check-circle text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Accepted</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="dashboardStats.acceptedApplications || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Jobs View (Students) -->
+                <div v-else-if="activeView === 'jobs' && userRole === 'student'">
+                    <div class="px-4 py-6 sm:px-0">
+                        <div class="border-4 border-dashed border-gray-200 rounded-lg p-8">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">Available Jobs</h1>
+                            
+                            <div class="mb-6 flex flex-wrap gap-4">
+                                <input v-model="jobSearch" type="text" placeholder="Search jobs..." 
+                                       class="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                <select v-model="jobLocation" class="px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                                    <option value="">All Locations</option>
+                                    <option value="Remote">Remote</option>
+                                    <option value="On-site">On-site</option>
+                                    <option value="Hybrid">Hybrid</option>
+                                </select>
+                                <button @click="searchJobs" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                                    Search
+                                </button>
+                            </div>
+
+                            <div v-if="loadingJobs" class="text-center py-8">
+                                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                                <p class="mt-2 text-gray-600">Loading jobs...</p>
+                            </div>
+
+                            <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                <div v-for="drive in jobs" :key="drive.id" class="bg-white rounded-lg shadow-md p-6">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex-1">
+                                            <h3 class="text-lg font-semibold text-gray-900 mb-2" v-text="drive.job_title"></h3>
+                                            <p class="text-gray-600 mb-2" v-text="drive.company_name"></p>
+                                            <p class="text-gray-500 text-sm mb-4" v-text="drive.job_description"></p>
+                                            <div v-if="drive.required_skills" class="flex flex-wrap gap-2 mb-3">
+                                                <span v-for="skill in JSON.parse(drive.required_skills || '[]')" :key="skill" class="bg-blue-100 text-blue-800 text-xs px-2 py-1 rounded-full" v-text="skill"></span>
+                                            </div>
+                                            <div class="flex items-center space-x-4 text-sm text-gray-500">
+                                                <span v-text="drive.application_deadline ? 'Deadline: ' + new Date(drive.application_deadline).toLocaleDateString() : 'No deadline'"></span>
+                                            </div>
+                                        </div>
+                                        <div class="flex space-x-2">
+                                            <button v-if="!drive.has_applied" @click="applyDrive(drive.id)" 
+                                                    class="bg-green-600 text-white px-4 py-2 rounded-md text-sm hover:bg-green-700">
+                                                Apply Now
+                                            </button>
+                                            <div v-else-if="drive.has_applied" class="text-sm text-gray-600">
+                                                <div class="bg-yellow-100 p-2 rounded mb-2">
+                                                    <p class="font-semibold">Your Application Status</p>
+                                                    <div class="flex justify-between items-center">
+                                                        <span>Fit Score: <strong class="text-green-600" v-text="drive.fit_score"></strong></span>
+                                                        <span>Match: <strong class="text-blue-600" v-text="drive.skill_match_percentage + '%'"></strong></span>
+                                                    </div>
+                                                    <p class="text-sm">Status: <span class="font-medium" v-text="drive.status"></span></p>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- My Jobs View (Companies) -->
+                <div v-else-if="activeView === 'my-jobs' && userRole === 'company'">
+                    <div class="px-4 py-6 sm:px-0">
+                        <div class="border-4 border-dashed border-gray-200 rounded-lg p-8">
+                            <div class="flex justify-between items-center mb-6">
+                                <h1 class="text-2xl font-bold text-gray-900">My Job Postings</h1>
+                                <button @click="showCreateJobModal = true" 
+                                        class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                                    <i class="fas fa-plus mr-2"></i>Post New Job
+                                </button>
+                            </div>
+
+                            <div v-if="loadingJobs" class="text-center py-8">
+                                <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+                                <p class="mt-2 text-gray-600">Loading jobs...</p>
+                            </div>
+
+                            <div v-else class="space-y-4">
+                                <div v-for="job in jobs" :key="job.id" class="bg-white rounded-lg shadow-md p-6">
+                                    <div class="flex justify-between items-start">
+                                        <div class="flex-1">
+                                            <h3 class="text-lg font-semibold text-gray-900 mb-2" v-text="job.title"></h3>
+                                            <p class="text-gray-600 mb-2" v-text="job.description.substring(0, 150) + '...'"></p>
+                                            <div class="flex items-center space-x-4 text-sm text-gray-500">
+                                                <span v-text="job.location || 'Not specified'"></span>
+                                                <span v-text="job.job_type || 'Not specified'"></span>
+                                                <span v-text="job.salary || 'Not specified'"></span>
+                                            </div>
+                                        </div>
+                                        <div class="flex space-x-2">
+                                            <button @click="viewApplications(job.id)" 
+                                                    class="bg-blue-600 text-white px-3 py-1 rounded-md text-sm hover:bg-blue-700">
+                                                View Applications
+                                            </button>
+                                            <button @click="editJob(job)" 
+                                                    class="bg-yellow-600 text-white px-3 py-1 rounded-md text-sm hover:bg-yellow-700">
+                                                Edit
+                                            </button>
+                                            <button @click="toggleJobStatus(job)" 
+                                                    :class="['px-3 py-1 rounded-md text-sm', job.is_active ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700', 'text-white']" v-text="job.is_active ? 'Deactivate' : 'Activate'"></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin View -->
+                <div v-else-if="activeView === 'admin' && userRole === 'admin'">
+                    <div class="px-4 py-6 sm:px-0">
+                        <div class="border-4 border-dashed border-gray-200 rounded-lg p-8">
+                            <h1 class="text-2xl font-bold text-gray-900 mb-6">Admin Dashboard</h1>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-blue-100 text-blue-600">
+                                            <i class="fas fa-users text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Total Users</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="adminStats.totalUsers || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-green-100 text-green-600">
+                                            <i class="fas fa-building text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Companies</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="adminStats.totalCompanies || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-purple-100 text-purple-600">
+                                            <i class="fas fa-graduation-cap text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Students</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="adminStats.totalStudents || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="bg-white p-6 rounded-lg shadow">
+                                    <div class="flex items-center">
+                                        <div class="p-3 rounded-full bg-orange-100 text-orange-600">
+                                            <i class="fas fa-briefcase text-xl"></i>
+                                        </div>
+                                        <div class="ml-4">
+                                            <p class="text-sm font-medium text-gray-600">Total Jobs</p>
+                                            <p class="text-2xl font-bold text-gray-900" v-text="adminStats.totalJobs || 0"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                <div class="bg-white rounded-lg shadow p-6">
+                                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Recent Users</h2>
+                                    <div class="space-y-3">
+                                        <div v-for="user in recentUsers" :key="user.id" class="flex justify-between items-center">
+                                            <div>
+                                                <p class="font-medium text-gray-900" v-text="user.username"></p>
+                                                <p class="text-sm text-gray-500" v-text="user.email + ' • ' + user.role"></p>
+                                            </div>
+                                            <button @click="toggleUserStatus(user)" 
+                                                    :class="['px-3 py-1 rounded-md text-sm', user.is_active ? 'bg-red-600 hover:bg-red-700' : 'bg-green-600 hover:bg-green-700', 'text-white']" v-text="user.is_active ? 'Deactivate' : 'Activate'"></button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white rounded-lg shadow p-6">
+                                    <h2 class="text-lg font-semibold text-gray-900 mb-4">Recent Applications</h2>
+                                    <div class="space-y-3">
+                                        <div v-for="app in recentApplications" :key="app.id" class="border-b pb-3">
+                                            <p class="font-medium text-gray-900" v-text="app.student.first_name + ' ' + app.student.last_name"></p>
+                                            <p class="text-sm text-gray-500" v-text="app.job_posting.title + ' • ' + app.status"></p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.2.31/dist/vue.global.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/axios@0.26.1/dist/axios.min.js"></script>
+    <script>
+        console.log('Vue.js app loading...');
+        
+        const { createApp } = Vue;
+        
+        createApp({
+            data() {
+                return {
+                    isAuthenticated: false,
+                    isLogin: true,
+                    currentUser: null,
+                    userRole: null,
+                    accessToken: localStorage.getItem('accessToken'),
+                    error: '',
+                    success: '',
+                    activeView: 'home',
+                    authForm: {
+                        username: '',
+                        password: ''
+                    },
+                    registerForm: {
+                        username: '',
+                        email: '',
+                        password: '',
+                        role: ''
+                    }
+                }
+            },
+            
+            mounted() {
+                console.log('Vue app mounted');
+                this.checkAuth();
+            },
+            
+            methods: {
+                checkAuth() {
+                    if (this.accessToken) {
+                        this.isAuthenticated = true;
+                        this.fetchUserProfile();
+                    } else {
+                        this.isAuthenticated = false;
+                        this.activeView = 'home';
+                    }
+                },
+                
+                async fetchUserProfile() {
+                    try {
+                        const response = await axios.get('/api/auth/profile', {
+                            headers: {
+                                'Authorization': `Bearer ${this.accessToken}`
+                            }
+                        });
+                        
+                        this.currentUser = response.data.user;
+                        this.userRole = response.data.user.role;
+                    } catch (error) {
+                        console.error('Failed to fetch user profile:', error);
+                        this.logout();
+                    }
+                },
+                
+                toggleAuthMode() {
+                    this.isLogin = !this.isLogin;
+                    this.error = '';
+                    this.success = '';
+                },
+                
+                async login() {
+                    try {
+                        this.error = '';
+                        
+                        const response = await axios.post('/api/auth/login', {
+                            username: this.authForm.username,
+                            password: this.authForm.password
+                        });
+                        
+                        localStorage.setItem('accessToken', response.data.access_token);
+                        this.accessToken = response.data.access_token;
+                        this.isAuthenticated = true;
+                        this.currentUser = response.data.user;
+                        this.userRole = response.data.user.role;
+                        
+                        this.success = 'Login successful!';
+                        
+                        setTimeout(() => {
+                            this.success = '';
+                        }, 3000);
+                        
+                    } catch (error) {
+                        this.error = (error.response && error.response.data && error.response.data.error) || 'Login failed';
+                    }
+                },
+                
+                async register() {
+                    try {
+                        this.error = '';
+                        
+                        await axios.post('/api/auth/register', {
+                            username: this.registerForm.username,
+                            email: this.registerForm.email,
+                            password: this.registerForm.password,
+                            role: this.registerForm.role
+                        });
+                        
+                        this.success = 'Registration successful! Please login.';
+                        this.isLogin = true;
+                        this.registerForm = { username: '', email: '', password: '', role: '' };
+                        
+                    } catch (error) {
+                        this.error = (error.response && error.response.data && error.response.data.error) || 'Registration failed';
+                    }
+                },
+                
+                logout() {
+                    localStorage.removeItem('accessToken');
+                    this.accessToken = null;
+                    this.isAuthenticated = false;
+                    this.currentUser = null;
+                    this.userRole = null;
+                    this.activeView = 'home';
+                    this.authForm = { username: '', password: '' };
+                }
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>

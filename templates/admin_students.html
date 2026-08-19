@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management - RecruitX Admin</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@2/dist/vue.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .sidebar-item {
+            transition: all 0.2s ease;
+        }
+        .sidebar-item:hover {
+            background: linear-gradient(90deg, #4F46E5 0%, #7C3AED 100%);
+            transform: translateX(5px);
+        }
+        .table-row-hover:hover {
+            background-color: #f9fafb;
+            transition: background-color 0.2s ease;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal.show {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app">
+        <!-- Sidebar -->
+        <aside class="fixed left-0 top-0 h-full w-64 bg-gradient-to-b from-indigo-600 to-purple-700 text-white z-50">
+            <div class="p-6">
+                <div class="flex items-center space-x-3 mb-8">
+                    <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
+                        <i class="fas fa-briefcase text-indigo-600"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl font-bold">RecruitX</h1>
+                        <p class="text-xs text-indigo-200">Admin Panel</p>
+                    </div>
+                </div>
+                
+                <!-- Navigation -->
+                <nav class="mt-8">
+                    <div class="px-4">
+                        <button onclick="window.location.href='/admin'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-tachometer-alt w-5"></i>
+                        <span>Dashboard Overview</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/jobs'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-briefcase w-5"></i>
+                        <span>Jobs Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/students'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3 bg-white/20">
+                        <i class="fas fa-graduation-cap w-5"></i>
+                        <span>Student Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/companies'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-building w-5"></i>
+                        <span>Company Management</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/applications'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-file-alt w-5"></i>
+                        <span>Application Monitoring</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/analytics'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-chart-line w-5"></i>
+                        <span>Analytics & Reports</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/notifications'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-bell w-5"></i>
+                        <span>Notifications</span>
+                    </button>
+                    
+                        <button onclick="window.location.href='/admin/settings'" 
+                                class="sidebar-item w-full text-left px-4 py-3 rounded-lg flex items-center space-x-3">
+                        <i class="fas fa-cog w-5"></i>
+                        <span>Settings</span>
+                    </button>
+                </nav>
+            </div>
+            
+            <!-- User Profile -->
+            <div class="absolute bottom-0 w-full p-6 border-t border-white/20">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="text-sm font-semibold">Admin User</p>
+                        <p class="text-xs text-indigo-200">Super Admin</p>
+                    </div>
+                    <button onclick="localStorage.removeItem('accessToken'); window.location.href='/admin/login'" class="text-white/70 hover:text-white">
+                        <i class="fas fa-sign-out-alt"></i>
+                    </button>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <div class="flex-1 ml-64">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200">
+                <div class="px-8 py-4 flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <button class="text-gray-500 hover:text-gray-700 focus:outline-none">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Student Management</h2>
+                            <p class="text-sm text-gray-500">Manage student profiles and academic records</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button @click="openAddStudentModal" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 flex items-center space-x-2">
+                            <i class="fas fa-plus"></i>
+                            <span>Add Student</span>
+                        </button>
+                        <button @click="openBulkUploadModal" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center space-x-2">
+                            <i class="fas fa-upload"></i>
+                            <span>Bulk Upload</span>
+                        </button>
+                        <button @click="exportStudents" class="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 flex items-center space-x-2">
+                            <i class="fas fa-download"></i>
+                            <span>Export</span>
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Main Content Area -->
+            <main class="p-6">
+                <!-- Statistics Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-blue-100 rounded-lg">
+                                <i class="fas fa-users text-blue-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Total Students</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.total_students ]]</p>
+                                <p class="text-xs text-green-600">+8% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-green-100 rounded-lg">
+                                <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Placed Students</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.placed_students ]]</p>
+                                <p class="text-xs text-green-600">+12% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-yellow-100 rounded-lg">
+                                <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">In Process</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.in_process ]]</p>
+                                <p class="text-xs text-yellow-600">-5% from last month</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-6 rounded-xl shadow-sm border card-hover">
+                        <div class="flex items-center">
+                            <div class="p-3 bg-purple-100 rounded-lg">
+                                <i class="fas fa-chart-line text-purple-600 text-xl"></i>
+                            </div>
+                            <div class="ml-4">
+                                <p class="text-sm text-gray-600">Avg CGPA</p>
+                                <p class="text-2xl font-bold text-gray-900">[[ stats.avg_cgpa ]]</p>
+                                <p class="text-xs text-green-600">+0.2 from last semester</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filters Section -->
+                <div class="bg-white rounded-xl shadow-sm border p-6 mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">Filters</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                            <input type="text" v-model="filters.search" placeholder="Search by name, roll number, email..." 
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                            <select v-model="filters.department" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Departments</option>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Information Technology">Information Technology</option>
+                                <option value="Electronics">Electronics</option>
+                                <option value="Mechanical">Mechanical</option>
+                                <option value="Civil">Civil</option>
+                                <option value="Electrical">Electrical</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Batch</label>
+                            <select v-model="filters.batch" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Batches</option>
+                                <option value="2020">2020</option>
+                                <option value="2021">2021</option>
+                                <option value="2022">2022</option>
+                                <option value="2023">2023</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">CGPA Range</label>
+                            <div class="flex space-x-2">
+                                <input type="number" v-model="filters.min_cgpa" placeholder="Min" step="0.1"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <input type="number" v-model="filters.max_cgpa" placeholder="Max" step="0.1"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Placement Status</label>
+                            <select v-model="filters.placement_status" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">All Status</option>
+                                <option value="Placed">Placed</option>
+                                <option value="Not Placed">Not Placed</option>
+                                <option value="In Process">In Process</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 flex items-center space-x-3">
+                        <button @click="applyFilters" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                            <i class="fas fa-filter mr-2"></i>Apply Filters
+                        </button>
+                        <button @click="resetFilters" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                            <i class="fas fa-redo mr-2"></i>Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Students Table -->
+                <div class="bg-white rounded-xl shadow-sm border">
+                    <div class="p-6 border-b border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-lg font-semibold text-gray-900">Students List</h3>
+                            <div class="flex items-center space-x-3">
+                                <div class="text-sm text-gray-600">
+                                    Showing [[ filteredStudents.length ]] of [[ students.length ]] students
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <button @click="selectAll" class="text-indigo-600 hover:text-indigo-800">
+                                        <i class="fas fa-check-square"></i> Select All
+                                    </button>
+                                    <button @click="deselectAll" class="text-gray-600 hover:text-gray-800">
+                                        <i class="fas fa-square"></i> Deselect All
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                        <input type="checkbox" @change="toggleSelectAll" class="rounded">
+                                    </th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Student</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Roll Number</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Department</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Batch</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CGPA</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Placement Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="bg-white divide-y divide-gray-200">
+                                <tr v-for="student in paginatedStudents" :key="student.id" 
+                                    class="table-row-hover">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <input type="checkbox" v-model="selectedStudents" :value="student.id" class="rounded">
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="flex-shrink-0 h-10 w-10">
+                                                <div class="h-10 w-10 rounded-full bg-indigo-100 flex items-center justify-center">
+                                                    <span class="text-sm font-medium text-indigo-600">
+                                                        [[ student.first_name.charAt(0) ]][[ student.last_name.charAt(0) ]]
+                                                    </span>
+                                                </div>
+                                            </div>
+                                            <div class="ml-4">
+                                                <div class="text-sm font-medium text-gray-900">
+                                                    [[ student.first_name ]] [[ student.last_name ]]
+                                                </div>
+                                                <div class="text-sm text-gray-500">[[ student.email ]]</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ student.roll_number ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ student.branch ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        [[ student.year ]]
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                        <span class="px-2 py-1 text-xs rounded-full" 
+                                              :class="getCgpaClass(student.cgpa)">
+                                            [[ student.cgpa ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <span class="px-2 py-1 text-xs rounded-full" 
+                                              :class="getPlacementStatusClass(student.placement_status)">
+                                            [[ student.placement_status ]]
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                                        <div class="flex items-center space-x-2">
+                                            <button @click="viewStudent(student)" 
+                                                    class="text-indigo-600 hover:text-indigo-900">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button @click="editStudent(student)" 
+                                                    class="text-green-600 hover:text-green-900">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button @click="deleteStudent(student)" 
+                                                    class="text-red-600 hover:text-red-900">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    <!-- Pagination -->
+                    <div class="px-6 py-4 border-t border-gray-200">
+                        <div class="flex items-center justify-between">
+                            <div class="text-sm text-gray-700">
+                                Showing page [[ currentPage ]] of [[ totalPages ]]
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button @click="previousPage" :disabled="currentPage === 1" 
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Previous
+                                </button>
+                                <button v-for="page in visiblePages" :key="page" @click="goToPage(page)"
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50"
+                                        :class="{'bg-indigo-600 text-white': page === currentPage}">
+                                    [[ page ]]
+                                </button>
+                                <button @click="nextPage" :disabled="currentPage === totalPages" 
+                                        class="px-3 py-1 border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50">
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+
+        <!-- View Student Modal -->
+        <div id="viewStudentModal" class="modal">
+            <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-screen overflow-y-auto" v-if="viewingStudent">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Student Details</h3>
+                    <button @click="closeViewModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div class="flex items-center mb-4">
+                        <div class="h-16 w-16 rounded-full bg-indigo-100 flex items-center justify-center">
+                            <span class="text-xl font-medium text-indigo-600">
+                                [[ viewingStudent.first_name.charAt(0) ]][[ viewingStudent.last_name.charAt(0) ]]
+                            </span>
+                        </div>
+                        <div class="ml-4">
+                            <h4 class="text-lg font-bold">[[ viewingStudent.first_name ]] [[ viewingStudent.last_name ]]</h4>
+                            <p class="text-gray-500">[[ viewingStudent.email ]]</p>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Roll Number</p>
+                            <p class="font-medium">[[ viewingStudent.roll_number ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Phone</p>
+                            <p class="font-medium">[[ viewingStudent.phone || 'N/A' ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Department</p>
+                            <p class="font-medium">[[ viewingStudent.branch ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Batch</p>
+                            <p class="font-medium">[[ viewingStudent.year ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">CGPA</p>
+                            <span class="px-2 py-1 text-xs rounded-full" :class="getCgpaClass(viewingStudent.cgpa)">
+                                [[ viewingStudent.cgpa ]]
+                            </span>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Placement Status</p>
+                            <span class="px-2 py-1 text-xs rounded-full" :class="getPlacementStatusClass(viewingStudent.placement_status)">
+                                [[ viewingStudent.placement_status ]]
+                            </span>
+                        </div>
+                        <div v-if="viewingStudent.placed_company">
+                            <p class="text-sm text-gray-500">Placed Company</p>
+                            <p class="font-medium">[[ viewingStudent.placed_company ]]</p>
+                        </div>
+                        <div v-if="viewingStudent.package_offered">
+                            <p class="text-sm text-gray-500">Package</p>
+                            <p class="font-medium text-green-600">[[ viewingStudent.package_offered ]] LPA</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Internships</p>
+                            <p class="font-medium">[[ viewingStudent.internship_count || 0 ]]</p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Backlogs</p>
+                            <p class="font-medium" :class="viewingStudent.backlogs > 0 ? 'text-red-600' : 'text-green-600'">
+                                [[ viewingStudent.backlogs || 0 ]]
+                            </p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Skills</p>
+                        <div class="flex flex-wrap gap-2">
+                            <span v-for="skill in viewingStudent.skills" :key="skill" class="skill-tag">
+                                [[ skill ]]
+                            </span>
+                        </div>
+                    </div>
+                    
+                    <div v-if="viewingStudent.resume_url">
+                        <p class="text-sm text-gray-500 mb-1">Resume</p>
+                        <a :href="viewingStudent.resume_url" target="_blank" class="text-indigo-600 hover:underline">
+                            <i class="fas fa-file-pdf mr-1"></i> View Resume
+                        </a>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end">
+                    <button @click="closeViewModal" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Add/Edit Student Modal -->
+        <div id="studentModal" class="modal">
+            <div class="bg-white rounded-lg p-6 w-full max-w-2xl max-h-screen overflow-y-auto">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">
+                        <span v-if="editingStudent">Edit Student</span>
+                        <span v-else>Add New Student</span>
+                    </h3>
+                    <button @click="closeStudentModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <form @submit.prevent="saveStudent">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name *</label>
+                            <input type="text" v-model="studentForm.first_name" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name *</label>
+                            <input type="text" v-model="studentForm.last_name" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Roll Number *</label>
+                            <input type="text" v-model="studentForm.roll_number" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                            <input type="email" v-model="studentForm.email" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                            <input type="tel" v-model="studentForm.phone"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Department</label>
+                            <select v-model="studentForm.branch" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Select Department</option>
+                                <option value="Computer Science">Computer Science</option>
+                                <option value="Information Technology">Information Technology</option>
+                                <option value="Electronics">Electronics</option>
+                                <option value="Mechanical">Mechanical</option>
+                                <option value="Civil">Civil</option>
+                                <option value="Electrical">Electrical</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Batch</label>
+                            <select v-model="studentForm.year" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Select Batch</option>
+                                <option value="2020">2020</option>
+                                <option value="2021">2021</option>
+                                <option value="2022">2022</option>
+                                <option value="2023">2023</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">CGPA</label>
+                            <input type="number" v-model="studentForm.cgpa" step="0.1" min="0" max="10"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Placement Status</label>
+                            <select v-model="studentForm.placement_status" 
+                                    class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="Not Placed">Not Placed</option>
+                                <option value="In Process">In Process</option>
+                                <option value="Placed">Placed</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Internship Count</label>
+                            <input type="number" v-model="studentForm.internship_count" min="0"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Backlogs</label>
+                            <input type="number" v-model="studentForm.backlogs" min="0"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Skills (comma separated)</label>
+                            <input type="text" v-model="studentForm.skills_text" placeholder="Python, Java, SQL, etc."
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                        
+                        <div class="md:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Resume URL</label>
+                            <input type="url" v-model="studentForm.resume_url"
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6 flex justify-end space-x-3">
+                        <button type="button" @click="closeStudentModal" 
+                                class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                            Cancel
+                        </button>
+                        <button type="submit" 
+                                class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                            [[ editingStudent ? 'Update' : 'Save' ]] Student
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Bulk Upload Modal -->
+        <div id="bulkUploadModal" class="modal">
+            <div class="bg-white rounded-lg p-6 w-full max-w-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">Bulk Upload Students</h3>
+                    <button @click="closeBulkUploadModal" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">CSV File</label>
+                        <input type="file" @change="handleFileUpload" accept=".csv" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <h4 class="text-sm font-medium text-blue-900 mb-2">CSV Format Requirements:</h4>
+                        <ul class="text-sm text-blue-800 space-y-1">
+                            <li>• Columns: First Name, Last Name, Roll Number, Email, Phone, Department, Batch, CGPA</li>
+                            <li>• First row should contain headers</li>
+                            <li>• Save file as CSV (Comma Separated Values)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="flex justify-end space-x-3">
+                        <button onclick="closeBulkUploadModal()" 
+                                class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                            Cancel
+                        </button>
+                        <button onclick="downloadTemplate()" 
+                                class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                            Download Template
+                        </button>
+                        <button onclick="uploadBulkStudents()" 
+                                class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700">
+                            Upload Students
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            new Vue({
+                el: '#app',
+                delimiters: ['[[', ']]'],
+                data: {
+                    // Statistics
+                    stats: {
+                        total_students: 1250,
+                        placed_students: 892,
+                        in_process: 156,
+                        avg_cgpa: 7.8
+                    },
+                    
+                    // Filters
+                    filters: {
+                        search: '',
+                        department: '',
+                        batch: '',
+                        min_cgpa: '',
+                        max_cgpa: '',
+                        placement_status: ''
+                    },
+                    
+                    // Students Data
+                    students: [
+                        {
+                            id: 1,
+                            first_name: 'John',
+                            last_name: 'Doe',
+                            roll_number: 'CS2023001',
+                            email: 'john.doe@college.edu',
+                            phone: '+91 9876543210',
+                            branch: 'Computer Science',
+                            year: 2020,
+                            cgpa: 8.5,
+                            placement_status: 'Placed',
+                            placed_company: 'Google',
+                            package_offered: 15.0,
+                            internship_count: 2,
+                            backlogs: 0,
+                            skills: ['Python', 'Java', 'SQL', 'React'],
+                            resume_url: 'https://example.com/resume/john.pdf'
+                        },
+                        {
+                            id: 2,
+                            first_name: 'Alice',
+                            last_name: 'Johnson',
+                            roll_number: 'IT2023005',
+                            email: 'alice.johnson@college.edu',
+                            phone: '+91 9876543211',
+                            branch: 'Information Technology',
+                            year: 2021,
+                            cgpa: 7.8,
+                            placement_status: 'In Process',
+                            placed_company: null,
+                            package_offered: null,
+                            internship_count: 1,
+                            backlogs: 1,
+                            skills: ['JavaScript', 'Node.js', 'MongoDB'],
+                            resume_url: 'https://example.com/resume/alice.pdf'
+                        },
+                        {
+                            id: 3,
+                            first_name: 'Bob',
+                            last_name: 'Smith',
+                            roll_number: 'ME2023010',
+                            email: 'bob.smith@college.edu',
+                            phone: '+91 9876543212',
+                            branch: 'Mechanical',
+                            year: 2020,
+                            cgpa: 6.5,
+                            placement_status: 'Not Placed',
+                            placed_company: null,
+                            package_offered: null,
+                            internship_count: 0,
+                            backlogs: 2,
+                            skills: ['AutoCAD', 'SolidWorks', 'MATLAB'],
+                            resume_url: 'https://example.com/resume/bob.pdf'
+                        }
+                    ],
+                    
+                    // Pagination
+                    currentPage: 1,
+                    itemsPerPage: 10,
+                    
+                    // Selection
+                    selectedStudents: [],
+                    
+                    // Form
+                    studentForm: {
+                        first_name: '',
+                        last_name: '',
+                        roll_number: '',
+                        email: '',
+                        phone: '',
+                        branch: '',
+                        year: '',
+                        cgpa: '',
+                        placement_status: 'Not Placed',
+                        internship_count: 0,
+                        backlogs: 0,
+                        skills_text: '',
+                        resume_url: ''
+                    },
+                    
+                    editingStudent: null,
+                    viewingStudent: null,
+                    bulkUploadFile: null
+                },
+                
+                computed: {
+                    filteredStudents() {
+                        return this.students.filter(student => {
+                            // Search filter
+                            if (this.filters.search) {
+                                const search = this.filters.search.toLowerCase();
+                                return student.first_name.toLowerCase().includes(search) ||
+                                       student.last_name.toLowerCase().includes(search) ||
+                                       student.roll_number.toLowerCase().includes(search) ||
+                                       student.email.toLowerCase().includes(search);
+                            }
+                            
+                            // Department filter
+                            if (this.filters.department && student.branch !== this.filters.department) {
+                                return false;
+                            }
+                            
+                            // Batch filter
+                            if (this.filters.batch && student.year.toString() !== this.filters.batch) {
+                                return false;
+                            }
+                            
+                            // CGPA filter
+                            if (this.filters.min_cgpa && student.cgpa < parseFloat(this.filters.min_cgpa)) {
+                                return false;
+                            }
+                            if (this.filters.max_cgpa && student.cgpa > parseFloat(this.filters.max_cgpa)) {
+                                return false;
+                            }
+                            
+                            // Placement status filter
+                            if (this.filters.placement_status && student.placement_status !== this.filters.placement_status) {
+                                return false;
+                            }
+                            
+                            return true;
+                        });
+                    },
+                    
+                    paginatedStudents() {
+                        const start = (this.currentPage - 1) * this.itemsPerPage;
+                        const end = start + this.itemsPerPage;
+                        return this.filteredStudents.slice(start, end);
+                    },
+                    
+                    totalPages() {
+                        return Math.ceil(this.filteredStudents.length / this.itemsPerPage);
+                    },
+                    
+                    visiblePages() {
+                        const pages = [];
+                        const maxVisible = 5;
+                        let start = Math.max(1, this.currentPage - Math.floor(maxVisible / 2));
+                        let end = Math.min(this.totalPages, start + maxVisible - 1);
+                        
+                        if (end - start < maxVisible - 1) {
+                            start = Math.max(1, end - maxVisible + 1);
+                        }
+                        
+                        for (let i = start; i <= end; i++) {
+                            pages.push(i);
+                        }
+                        
+                        return pages;
+                    }
+                },
+                
+                methods: {
+                    // Filter Methods
+                    applyFilters() {
+                        this.currentPage = 1;
+                    },
+                    
+                    resetFilters() {
+                        this.filters = {
+                            search: '',
+                            department: '',
+                            batch: '',
+                            min_cgpa: '',
+                            max_cgpa: '',
+                            placement_status: ''
+                        };
+                        this.currentPage = 1;
+                    },
+                    
+                    // Pagination Methods
+                    goToPage(page) {
+                        this.currentPage = page;
+                    },
+                    
+                    previousPage() {
+                        if (this.currentPage > 1) {
+                            this.currentPage--;
+                        }
+                    },
+                    
+                    nextPage() {
+                        if (this.currentPage < this.totalPages) {
+                            this.currentPage++;
+                        }
+                    },
+                    
+                    // Selection Methods
+                    selectAll() {
+                        this.selectedStudents = this.paginatedStudents.map(student => student.id);
+                    },
+                    
+                    deselectAll() {
+                        this.selectedStudents = [];
+                    },
+                    
+                    toggleSelectAll(event) {
+                        if (event.target.checked) {
+                            this.selectAll();
+                        } else {
+                            this.deselectAll();
+                        }
+                    },
+                    
+                    // CRUD Methods
+                    viewStudent(student) {
+                        this.viewingStudent = student;
+                        document.getElementById('viewStudentModal').classList.add('show');
+                    },
+                    
+                    closeViewModal() {
+                        document.getElementById('viewStudentModal').classList.remove('show');
+                        this.viewingStudent = null;
+                    },
+                    
+                    editStudent(student) {
+                        this.editingStudent = student;
+                        this.studentForm = {
+                            first_name: student.first_name,
+                            last_name: student.last_name,
+                            roll_number: student.roll_number,
+                            email: student.email,
+                            phone: student.phone || '',
+                            branch: student.branch,
+                            year: student.year,
+                            cgpa: student.cgpa,
+                            placement_status: student.placement_status,
+                            internship_count: student.internship_count || 0,
+                            backlogs: student.backlogs || 0,
+                            skills_text: student.skills ? student.skills.join(', ') : '',
+                            resume_url: student.resume_url || ''
+                        };
+                        document.getElementById('studentModal').classList.add('show');
+                    },
+                    
+                    deleteStudent(student) {
+                        if (confirm(`Are you sure you want to delete ${student.first_name} ${student.last_name}?`)) {
+                            this.students = this.students.filter(s => s.id !== student.id);
+                            console.log('Student deleted:', student);
+                        }
+                    },
+                    
+                    saveStudent() {
+                        if (this.editingStudent) {
+                            // Update existing student
+                            const index = this.students.findIndex(s => s.id === this.editingStudent.id);
+                            if (index !== -1) {
+                                const { skills_text, ...formData } = this.studentForm;
+                                const updatedStudent = {
+                                    ...formData,
+                                    id: this.editingStudent.id,
+                                    skills: skills_text.split(',').map(s => s.trim()).filter(s => s)
+                                };
+                                this.$set(this.students, index, updatedStudent);
+                                console.log('Student updated:', updatedStudent);
+                            }
+                        } else {
+                            // Add new student
+                            const { skills_text, ...formData } = this.studentForm;
+                            const newStudent = {
+                                ...formData,
+                                id: Math.max(...this.students.map(s => s.id), 0) + 1,
+                                skills: skills_text.split(',').map(s => s.trim()).filter(s => s)
+                            };
+                            this.students.push(newStudent);
+                            console.log('Student added:', newStudent);
+                        }
+                        
+                        this.closeStudentModal();
+                        alert(this.editingStudent ? 'Student updated successfully!' : 'Student added successfully!');
+                    },
+                    
+                    // Modal Methods
+                    openAddStudentModal() {
+                        this.editingStudent = null;
+                        this.studentForm = {
+                            first_name: '',
+                            last_name: '',
+                            roll_number: '',
+                            email: '',
+                            phone: '',
+                            branch: '',
+                            year: '',
+                            cgpa: '',
+                            placement_status: 'Not Placed',
+                            internship_count: 0,
+                            backlogs: 0,
+                            skills_text: '',
+                            resume_url: ''
+                        };
+                        document.getElementById('studentModal').classList.add('show');
+                    },
+                    
+                    closeStudentModal() {
+                        document.getElementById('studentModal').classList.remove('show');
+                        this.editingStudent = null;
+                    },
+                    
+                    openBulkUploadModal() {
+                        document.getElementById('bulkUploadModal').classList.add('show');
+                    },
+                    
+                    closeBulkUploadModal() {
+                        document.getElementById('bulkUploadModal').classList.remove('show');
+                    },
+                    
+                    // Utility Methods
+                    getCgpaClass(cgpa) {
+                        if (cgpa >= 8.5) return 'bg-green-100 text-green-800';
+                        if (cgpa >= 7.5) return 'bg-blue-100 text-blue-800';
+                        if (cgpa >= 6.5) return 'bg-yellow-100 text-yellow-800';
+                        return 'bg-red-100 text-red-800';
+                    },
+                    
+                    getPlacementStatusClass(status) {
+                        const classes = {
+                            'Placed': 'bg-green-100 text-green-800',
+                            'In Process': 'bg-yellow-100 text-yellow-800',
+                            'Not Placed': 'bg-gray-100 text-gray-800'
+                        };
+                        return classes[status] || 'bg-gray-100 text-gray-800';
+                    },
+                    
+                    // Export Methods
+                    exportStudents() {
+                        console.log('Exporting students...');
+                        // Implement CSV export functionality
+                    },
+                    
+                    // Bulk Upload Methods
+                    handleFileUpload(event) {
+                        this.bulkUploadFile = event.target.files[0];
+                    },
+                    
+                    uploadBulkStudents() {
+                        if (!this.bulkUploadFile) {
+                            alert('Please select a CSV file');
+                            return;
+                        }
+                        
+                        console.log('Uploading bulk students:', this.bulkUploadFile);
+                        // Implement bulk upload functionality
+                        this.closeBulkUploadModal();
+                    },
+                    
+                    downloadTemplate() {
+                        console.log('Downloading template...');
+                        // Implement CSV template download
+                    }
+                },
+                
+                mounted() {
+                    console.log('Student Management mounted');
+                }
+            });
+        </script>
+    </div>
+</body>
+</html>
